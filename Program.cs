@@ -30,12 +30,12 @@ namespace SurtasYedekParca
         private string AktifKullanici = "";
         private string AktifRol = "";
 
-        private Panel pnlLogin, pnlMain;
-        private TabControl tabMain;
-        private DataGridView gridSiparis, gridArac, gridKullanici;
-        private TextBox txtArama;
-        private ComboBox cmbDurumFiltre;
-        private Label lblKullanici;
+        private Panel pnlLogin, pnlMain = null!;
+        private TabControl tabMain = null!;
+        private DataGridView gridSiparis, gridArac, gridKullanici = null!;
+        private TextBox txtArama = null!;
+        private ComboBox cmbDurumFiltre = null!;
+        private Label lblKullanici = null!;
 
         public Form1()
         {
@@ -367,7 +367,7 @@ namespace SurtasYedekParca
             tab.Controls.Add(gridSiparis);
             tab.Controls.Add(filtre);
 
-            var timer = new Timer { Interval = 30000 };
+            var timer = new System.Windows.Forms.Timer { Interval = 30000 };
             timer.Tick += (s, e) => SiparisYukle();
             timer.Start();
         }
