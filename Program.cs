@@ -154,45 +154,61 @@ namespace SurtasYedekParca
             timer.Start();
         }
 
-        private void SiparisYukle(string arama = "")
-        {
-            if (gridSiparis == null) return;
-            using var con = new SqliteConnection(ConnStr);
-            con.Open();
-            var cmd = con.CreateCommand();
-            cmd.CommandText = @"
-                SELECT Id, Marka, Plaka, ParcaNo, ParcaAdi, Adet, 
-                       Danisman, Departman, Sevkiyat, SiparisTarihi, 
-                       IFNULL(GelisTarihi, '-') AS GelisTarihi, Durum
-                FROM Siparisler WHERE 1=1";
+private void SiparisYukle(string arama = "")
+{
+    if (gridSiparis == null) return;
+    using var con = new SqliteConnection(ConnStr);
+    con.Open();
+    var cmd = con.CreateCommand();
+    cmd.CommandText = @"
+        SELECT Id, Marka, Plaka, ParcaNo, ParcaAdi, Adet, 
+               Danisman, Departman, Sevkiyat, 
+               IFNULL(SiparisTarihi, '') AS SiparisTarihi, 
+               IFNULL(GelisTarihi, '') AS GelisTarihi, 
+               Durum
+        FROM Siparisler WHERE 1=1";
 
-            if (!string.IsNullOrWhiteSpace(arama))
-            {
-                cmd.CommandText += " AND (LOWER(Plaka) LIKE @q OR LOWER(ParcaNo) LIKE @q OR LOWER(ParcaAdi) LIKE @q OR LOWER(Danisman) LIKE @q)";
-                cmd.Parameters.AddWithValue("@q", "%" + arama.ToLower() + "%");
-            }
-            cmd.CommandText += " ORDER BY Id DESC";
+    if (!string.IsNullOrWhiteSpace(arama))
+    {
+        cmd.CommandText += " AND (LOWER(Plaka) LIKE @q OR LOWER(ParcaNo) LIKE @q OR LOWER(ParcaAdi) LIKE @q OR LOWER(Danisman) LIKE @q)";
+        cmd.Parameters.AddWithValue("@q", "%" + arama.ToLower() + "%");
+    }
+    cmd.CommandText += " ORDER BY Id DESC";
 
-            var dt = new DataTable();
-            using (var r = cmd.ExecuteReader()) dt.Load(r);
-            gridSiparis.DataSource = dt;
+    var dt = new DataTable();
+    using (var r = cmd.ExecuteReader()) dt.Load(r);
+    
+    // HATA ÇÖZÜMÜ: Veri kaynağını bağlamadan önce sütun tiplerini zorla ayarla
+    if (dt.Columns.Contains("SiparisTarihi")) dt.Columns["SiparisTarihi"].DataType = typeof(string);
+    if (dt.Columns.Contains("GelisTarihi")) dt.Columns["GelisTarihi"].DataType = typeof(string);
 
-            if (gridSiparis.Columns.Contains("Id")) gridSiparis.Columns["Id"]!.Visible = false;
-            
-            // Sütun Başlıkları
-            if (gridSiparis.Columns.Contains("ParcaAdi")) gridSiparis.Columns["ParcaAdi"]!.HeaderText = "Parça Adı";
-            if (gridSiparis.Columns.Contains("ParcaNo")) gridSiparis.Columns["ParcaNo"]!.HeaderText = "Parça No";
-            if (gridSiparis.Columns.Contains("Danisman")) gridSiparis.Columns["Danisman"]!.HeaderText = "Danışman";
-            if (gridSiparis.Columns.Contains("SiparisTarihi")) gridSiparis.Columns["SiparisTarihi"]!.HeaderText = "Sipariş Tarihi";
-            if (gridSiparis.Columns.Contains("GelisTarihi")) gridSiparis.Columns["GelisTarihi"]!.HeaderText = "Geliş Tarihi";
-            if (gridSiparis.Columns.Contains("Sevkiyat")) gridSiparis.Columns["Sevkiyat"]!.HeaderText = "Sevkiyat";
+    gridSiparis.DataSource = dt;
 
-            foreach (DataGridViewRow row in gridSiparis.Rows)
-            {
-                var durum = row.Cells["Durum"].Value?.ToString();
-                row.DefaultCellStyle.BackColor = durum == "Geldi" ? Color.FromArgb(220, 255, 220) : Color.White;
-            }
-        }
+    // HATA ÇÖZÜMÜ: DataGridView'in otomatik sütun oluşturmasını kapatıp manuel tanımla
+    gridSiparis.AutoGenerateColumns = false;
+    gridSiparis.Columns.Clear();
+
+    // Sütunları manuel olarak ekle (Hepsi TextBox olacak, Image sütunu yok)
+    gridSiparis.Columns.Add(new DataGridViewTextBoxColumn { Name = "Id", DataPropertyName = "Id", Visible = false });
+    gridSiparis.Columns.Add(new DataGridViewTextBoxColumn { Name = "Marka", DataPropertyName = "Marka", HeaderText = "Marka" });
+    gridSiparis.Columns.Add(new DataGridViewTextBoxColumn { Name = "Plaka", DataPropertyName = "Plaka", HeaderText = "Plaka" });
+    gridSiparis.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaNo", DataPropertyName = "ParcaNo", HeaderText = "Parça No" });
+    gridSiparis.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaAdi", DataPropertyName = "ParcaAdi", HeaderText = "Parça Adı" });
+    gridSiparis.Columns.Add(new DataGridViewTextBoxColumn { Name = "Adet", DataPropertyName = "Adet", HeaderText = "Adet" });
+    gridSiparis.Columns.Add(new DataGridViewTextBoxColumn { Name = "Danisman", DataPropertyName = "Danisman", HeaderText = "Danışman" });
+    gridSiparis.Columns.Add(new DataGridViewTextBoxColumn { Name = "Departman", DataPropertyName = "Departman", HeaderText = "Departman" });
+    gridSiparis.Columns.Add(new DataGridViewTextBoxColumn { Name = "Sevkiyat", DataPropertyName = "Sevkiyat", HeaderText = "Sevkiyat" });
+    gridSiparis.Columns.Add(new DataGridViewTextBoxColumn { Name = "SiparisTarihi", DataPropertyName = "SiparisTarihi", HeaderText = "Sipariş Tarihi" });
+    gridSiparis.Columns.Add(new DataGridViewTextBoxColumn { Name = "GelisTarihi", DataPropertyName = "GelisTarihi", HeaderText = "Geliş Tarihi" });
+    gridSiparis.Columns.Add(new DataGridViewTextBoxColumn { Name = "Durum", DataPropertyName = "Durum", HeaderText = "Durum" });
+
+    // Satır renklendirme
+    foreach (DataGridViewRow row in gridSiparis.Rows)
+    {
+        var durum = row.Cells["Durum"].Value?.ToString();
+        row.DefaultCellStyle.BackColor = durum == "Geldi" ? Color.FromArgb(220, 255, 220) : Color.White;
+    }
+}
 
         private void YeniSiparisDialog()
         {
