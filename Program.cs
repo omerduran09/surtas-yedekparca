@@ -6,7 +6,6 @@ using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 using Microsoft.Data.Sqlite;
-using System.Security.Cryptography;
 using System.Text;
 
 namespace SurtasYedekParca
@@ -23,19 +22,13 @@ namespace SurtasYedekParca
 
     public partial class Form1 : Form
     {
-        private static readonly string DbPath =
-            Path.Combine(Application.StartupPath, "surtas.db");
+        // AĞ PAYLAŞIMI İÇİN: Veritabanı yolunu buradan değiştirebilirsiniz.
+        // Örnek: @"\\192.168.1.100\OrtakKlasor\surtas_veri.db"
+        private static readonly string DbPath = Path.Combine(Application.StartupPath, "surtas_veri.db");
         private static string ConnStr => $"Data Source={DbPath}";
 
-        private string AktifKullanici = "";
-        private string AktifRol = "";
-
-        private Panel pnlLogin, pnlMain = null!;
-        private TabControl tabMain = null!;
-        private DataGridView gridSiparis, gridArac, gridKullanici = null!;
-        private TextBox txtArama = null!;
-        private ComboBox cmbDurumFiltre = null!;
-        private Label lblKullanici = null!;
+        private DataGridView gridSiparis;
+        private TabControl tabMain;
 
         public Form1()
         {
@@ -48,7 +41,7 @@ namespace SurtasYedekParca
             Font = new Font("Segoe UI", 9);
 
             VeritabaniOlustur();
-            LoginEkraniOlustur();
+            AnaEkranOlustur();
         }
 
         private void InitializeComponent()
@@ -66,244 +59,49 @@ namespace SurtasYedekParca
             using var con = new SqliteConnection(ConnStr);
             con.Open();
             var cmd = con.CreateCommand();
+            // Yeni sipariş tablosu (Kullanıcı girişi yok, tüm alanlar var)
             cmd.CommandText = @"
-                CREATE TABLE IF NOT EXISTS Araclar(
-                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    Plaka TEXT NOT NULL UNIQUE,
-                    Marka TEXT NOT NULL,
-                    Model TEXT NOT NULL,
-                    SasiNo TEXT,
-                    KayitTarihi TEXT NOT NULL
-                );
                 CREATE TABLE IF NOT EXISTS Siparisler(
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    AracId INTEGER NOT NULL,
+                    Marka TEXT NOT NULL,
+                    Plaka TEXT NOT NULL,
                     ParcaNo TEXT NOT NULL,
                     ParcaAdi TEXT,
-                    SiparisTarihi TEXT NOT NULL,
-                    BirimFiyat REAL NOT NULL,
                     Adet INTEGER NOT NULL,
-                    Durum TEXT NOT NULL,
-                    Tedarikci TEXT,
-                    Notlar TEXT,
+                    Danisman TEXT,
+                    Departman TEXT NOT NULL,
+                    Sevkiyat TEXT NOT NULL,
+                    SiparisTarihi TEXT NOT NULL,
                     GelisTarihi TEXT,
-                    FOREIGN KEY(AracId) REFERENCES Araclar(Id) ON DELETE CASCADE
-                );
-                CREATE TABLE IF NOT EXISTS Kullanicilar(
-                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    KullaniciAdi TEXT NOT NULL UNIQUE,
-                    SifreHash TEXT NOT NULL,
-                    AdSoyad TEXT NOT NULL,
-                    Rol TEXT NOT NULL,
-                    Aktif INTEGER NOT NULL DEFAULT 1
+                    Durum TEXT NOT NULL DEFAULT 'Bekliyor'
                 );
             ";
             cmd.ExecuteNonQuery();
-
-            var check = con.CreateCommand();
-            check.CommandText = "SELECT COUNT(*) FROM Kullanicilar";
-            var count = Convert.ToInt64(check.ExecuteScalar());
-            if (count == 0)
-            {
-                var ins = con.CreateCommand();
-                ins.CommandText = "INSERT INTO Kullanicilar(KullaniciAdi,SifreHash,AdSoyad,Rol,Aktif) " +
-                                  "VALUES('admin',@h,'Sistem Yöneticisi','Admin',1)";
-                ins.Parameters.AddWithValue("@h", Hashle("admin123"));
-                ins.ExecuteNonQuery();
-            }
-        }
-
-        private static string Hashle(string sifre)
-        {
-            using var sha = SHA256.Create();
-            var b = sha.ComputeHash(Encoding.UTF8.GetBytes(sifre));
-            return Convert.ToBase64String(b);
-        }
-
-        private void LoginEkraniOlustur()
-        {
-            pnlLogin = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(240, 244, 248) };
-            Controls.Add(pnlLogin);
-
-            var merkez = new Panel
-            {
-                Width = 380,
-                Height = 340,
-                BackColor = Color.White,
-                BorderStyle = BorderStyle.FixedSingle
-            };
-            pnlLogin.Controls.Add(merkez);
-            pnlLogin.Resize += (s, e) =>
-            {
-                merkez.Left = (pnlLogin.Width - merkez.Width) / 2;
-                merkez.Top = (pnlLogin.Height - merkez.Height) / 3;
-            };
-            merkez.Left = 400;
-            merkez.Top = 150;
-
-            var lblBaslik = new Label
-            {
-                Text = "SURTAŞ OTOMOTİV",
-                Font = new Font("Segoe UI", 16, FontStyle.Bold),
-                ForeColor = Color.FromArgb(30, 80, 150),
-                TextAlign = ContentAlignment.MiddleCenter,
-                Width = 380,
-                Height = 40,
-                Top = 20
-            };
-            var lblAlt = new Label
-            {
-                Text = "Yedek Parça Sipariş Takip Sistemi",
-                Font = new Font("Segoe UI", 10),
-                ForeColor = Color.Gray,
-                TextAlign = ContentAlignment.MiddleCenter,
-                Width = 380,
-                Height = 25,
-                Top = 60
-            };
-
-            var lblK = new Label { Text = "Kullanıcı Adı", Top = 110, Left = 50, AutoSize = true };
-            var txtK = new TextBox { Top = 132, Left = 50, Width = 280 };
-            var lblS = new Label { Text = "Şifre", Top = 168, Left = 50, AutoSize = true };
-            var txtS = new TextBox { Top = 190, Left = 50, Width = 280, UseSystemPasswordChar = true };
-            var btn = new Button
-            {
-                Text = "GİRİŞ YAP",
-                Top = 235,
-                Left = 50,
-                Width = 280,
-                Height = 40,
-                BackColor = Color.FromArgb(30, 80, 150),
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 10, FontStyle.Bold)
-            };
-            btn.FlatAppearance.BorderSize = 0;
-
-            var lblBilgi = new Label
-            {
-                Text = "İlk giriş: admin / admin123",
-                Top = 290,
-                Left = 50,
-                Width = 280,
-                ForeColor = Color.Gray,
-                Font = new Font("Segoe UI", 8, FontStyle.Italic),
-                TextAlign = ContentAlignment.MiddleCenter
-            };
-
-            merkez.Controls.AddRange(new Control[] { lblBaslik, lblAlt, lblK, txtK, lblS, txtS, btn, lblBilgi });
-
-            btn.Click += (s, e) =>
-            {
-                using var con = new SqliteConnection(ConnStr);
-                con.Open();
-                var cmd = con.CreateCommand();
-                cmd.CommandText = "SELECT AdSoyad, Rol FROM Kullanicilar WHERE KullaniciAdi=@u AND SifreHash=@p AND Aktif=1";
-                cmd.Parameters.AddWithValue("@u", txtK.Text.Trim());
-                cmd.Parameters.AddWithValue("@p", Hashle(txtS.Text));
-                using var r = cmd.ExecuteReader();
-                if (r.Read())
-                {
-                    AktifKullanici = r.GetString(0);
-                    AktifRol = r.GetString(1);
-                    pnlLogin.Visible = false;
-                    AnaEkranOlustur();
-                }
-                else
-                {
-                    MessageBox.Show("Kullanıcı adı veya şifre hatalı!", "Hata",
-                        MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
-            };
-
-            txtS.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) btn.PerformClick(); };
         }
 
         private void AnaEkranOlustur()
         {
-            pnlMain = new Panel { Dock = DockStyle.Fill };
-            Controls.Add(pnlMain);
-            pnlMain.BringToFront();
-
-            var topBar = new Panel { Dock = DockStyle.Top, Height = 55, BackColor = Color.FromArgb(30, 80, 150) };
-            var lblBaslik = new Label
-            {
-                Text = "SURTAŞ OTOMOTİV - YEDEK PARÇA TAKİP",
-                ForeColor = Color.White,
-                Font = new Font("Segoe UI", 13, FontStyle.Bold),
-                Left = 20, Top = 15, AutoSize = true
-            };
-            lblKullanici = new Label
-            {
-                Text = $"👤 {AktifKullanici} ({AktifRol})",
-                ForeColor = Color.White,
-                Font = new Font("Segoe UI", 10),
-                TextAlign = ContentAlignment.MiddleRight,
-                Width = 300,
-                Height = 25,
-                Top = 18,
-                Left = 900,
-                Anchor = AnchorStyles.Top | AnchorStyles.Right
-            };
-            var btnCikis = new Button
-            {
-                Text = "Çıkış",
-                Width = 80, Height = 30, Top = 12,
-                Left = 1150,
-                Anchor = AnchorStyles.Top | AnchorStyles.Right,
-                BackColor = Color.FromArgb(200, 50, 50),
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat
-            };
-            btnCikis.FlatAppearance.BorderSize = 0;
-            btnCikis.Click += (s, e) =>
-            {
-                pnlMain.Dispose();
-                pnlLogin.Visible = true;
-            };
-
-            topBar.Controls.AddRange(new Control[] { lblBaslik, lblKullanici, btnCikis });
-
             tabMain = new TabControl { Dock = DockStyle.Fill, Font = new Font("Segoe UI", 10) };
-
             var tabSiparis = new TabPage("📦 Sipariş Takip");
-            var tabArac = new TabPage("🚗 Araçlar");
-            var tabRapor = new TabPage("📊 Raporlar");
-            var tabKullanici = new TabPage("⚙️ Kullanıcılar");
-
+            
             SiparisSekmeOlustur(tabSiparis);
-            AracSekmeOlustur(tabArac);
-            RaporSekmeOlustur(tabRapor);
-            KullaniciSekmeOlustur(tabKullanici);
-
             tabMain.TabPages.Add(tabSiparis);
-            tabMain.TabPages.Add(tabArac);
-            tabMain.TabPages.Add(tabRapor);
-            if (AktifRol == "Admin") tabMain.TabPages.Add(tabKullanici);
 
-            pnlMain.Controls.Add(tabMain);
-            pnlMain.Controls.Add(topBar);
-
+            Controls.Add(tabMain);
             SiparisYukle();
         }
 
         private void SiparisSekmeOlustur(TabPage tab)
         {
-            var filtre = new Panel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(10) };
+            var filtre = new Panel { Dock = DockStyle.Top, Height = 55, Padding = new Padding(10) };
 
             var lblA = new Label { Text = "Arama:", Left = 10, Top = 15, AutoSize = true };
-            txtArama = new TextBox { Left = 60, Top = 12, Width = 220 };
-            txtArama.TextChanged += (s, e) => SiparisYukle();
-
-            var lblD = new Label { Text = "Durum:", Left = 295, Top = 15, AutoSize = true };
-            cmbDurumFiltre = new ComboBox { Left = 345, Top = 12, Width = 120, DropDownStyle = ComboBoxStyle.DropDownList };
-            cmbDurumFiltre.Items.AddRange(new[] { "Tümü", "Bekliyor", "Yolda", "Geldi", "İptal" });
-            cmbDurumFiltre.SelectedIndex = 0;
-            cmbDurumFiltre.SelectedIndexChanged += (s, e) => SiparisYukle();
+            var txtArama = new TextBox { Left = 60, Top = 12, Width = 200 };
+            txtArama.TextChanged += (s, e) => SiparisYukle(txtArama.Text);
 
             var btnYeni = new Button
             {
-                Text = "➕ Yeni Sipariş", Left = 480, Top = 8, Width = 130, Height = 32,
+                Text = "➕ Yeni Sipariş (Çoklu Parça)", Left = 280, Top = 8, Width = 200, Height = 35,
                 BackColor = Color.FromArgb(30, 130, 60), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
             };
             btnYeni.FlatAppearance.BorderSize = 0;
@@ -311,46 +109,29 @@ namespace SurtasYedekParca
 
             var btnGeldi = new Button
             {
-                Text = "✅ Geldi Yap", Left = 620, Top = 8, Width = 115, Height = 32,
+                Text = "✅ Geldi Yap", Left = 490, Top = 8, Width = 120, Height = 35,
                 BackColor = Color.FromArgb(40, 160, 70), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
             };
             btnGeldi.FlatAppearance.BorderSize = 0;
             btnGeldi.Click += (s, e) => DurumDegistir("Geldi");
 
-            var btnYolda = new Button
-            {
-                Text = "🚚 Yolda Yap", Left = 740, Top = 8, Width = 115, Height = 32,
-                BackColor = Color.FromArgb(230, 150, 30), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
-            };
-            btnYolda.FlatAppearance.BorderSize = 0;
-            btnYolda.Click += (s, e) => DurumDegistir("Yolda");
-
-            var btnIptal = new Button
-            {
-                Text = "❌ İptal", Left = 860, Top = 8, Width = 90, Height = 32,
-                BackColor = Color.FromArgb(200, 60, 60), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
-            };
-            btnIptal.FlatAppearance.BorderSize = 0;
-            btnIptal.Click += (s, e) => DurumDegistir("İptal");
-
             var btnSil = new Button
             {
-                Text = "🗑️ Sil", Left = 955, Top = 8, Width = 80, Height = 32,
-                BackColor = Color.FromArgb(120, 60, 60), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
+                Text = "🗑️ Seçili Satırı Sil", Left = 620, Top = 8, Width = 140, Height = 35,
+                BackColor = Color.FromArgb(200, 60, 60), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
             };
             btnSil.FlatAppearance.BorderSize = 0;
             btnSil.Click += (s, e) => SiparisSil();
 
             var btnExcel = new Button
             {
-                Text = "📥 Excel (CSV)", Left = 1040, Top = 8, Width = 120, Height = 32,
+                Text = "📥 Excel'den İçe Aktar", Left = 770, Top = 8, Width = 160, Height = 35,
                 BackColor = Color.FromArgb(60, 120, 60), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
             };
             btnExcel.FlatAppearance.BorderSize = 0;
-            btnExcel.Click += (s, e) => CsvAktar();
+            btnExcel.Click += (s, e) => ExcelAktar();
 
-            filtre.Controls.AddRange(new Control[] { lblA, txtArama, lblD, cmbDurumFiltre,
-                btnYeni, btnGeldi, btnYolda, btnIptal, btnSil, btnExcel });
+            filtre.Controls.AddRange(new Control[] { lblA, txtArama, btnYeni, btnGeldi, btnSil, btnExcel });
 
             gridSiparis = new DataGridView
             {
@@ -367,58 +148,49 @@ namespace SurtasYedekParca
             tab.Controls.Add(gridSiparis);
             tab.Controls.Add(filtre);
 
-            var timer = new System.Windows.Forms.Timer { Interval = 30000 };
-            timer.Tick += (s, e) => SiparisYukle();
+            // 15 saniyede bir otomatik yenile (Ağdaki diğer kullanıcıları anlık görmek için)
+            var timer = new System.Windows.Forms.Timer { Interval = 15000 };
+            timer.Tick += (s, e) => SiparisYukle(txtArama.Text);
             timer.Start();
         }
 
-        private void SiparisYukle()
+        private void SiparisYukle(string arama = "")
         {
             if (gridSiparis == null) return;
             using var con = new SqliteConnection(ConnStr);
             con.Open();
             var cmd = con.CreateCommand();
             cmd.CommandText = @"
-                SELECT s.Id, a.Plaka, a.Marka, a.Model, s.ParcaNo, s.ParcaAdi,
-                       s.SiparisTarihi, s.BirimFiyat, s.Adet,
-                       (s.BirimFiyat * s.Adet) AS Toplam,
-                       s.Durum, s.Tedarikci, s.GelisTarihi
-                FROM Siparisler s
-                INNER JOIN Araclar a ON a.Id = s.AracId
-                WHERE 1=1";
+                SELECT Id, Marka, Plaka, ParcaNo, ParcaAdi, Adet, 
+                       Danisman, Departman, Sevkiyat, SiparisTarihi, 
+                       IFNULL(GelisTarihi, '-') AS GelisTarihi, Durum
+                FROM Siparisler WHERE 1=1";
 
-            if (!string.IsNullOrWhiteSpace(txtArama.Text))
+            if (!string.IsNullOrWhiteSpace(arama))
             {
-                cmd.CommandText += " AND (LOWER(a.Plaka) LIKE @q OR LOWER(s.ParcaNo) LIKE @q OR LOWER(IFNULL(s.ParcaAdi,'')) LIKE @q)";
-                cmd.Parameters.AddWithValue("@q", "%" + txtArama.Text.ToLower() + "%");
+                cmd.CommandText += " AND (LOWER(Plaka) LIKE @q OR LOWER(ParcaNo) LIKE @q OR LOWER(ParcaAdi) LIKE @q OR LOWER(Danisman) LIKE @q)";
+                cmd.Parameters.AddWithValue("@q", "%" + arama.ToLower() + "%");
             }
-            if (cmbDurumFiltre.SelectedIndex > 0)
-            {
-                cmd.CommandText += " AND s.Durum = @d";
-                cmd.Parameters.AddWithValue("@d", cmbDurumFiltre.SelectedItem!.ToString());
-            }
-            cmd.CommandText += " ORDER BY s.Id DESC";
+            cmd.CommandText += " ORDER BY Id DESC";
 
             var dt = new DataTable();
             using (var r = cmd.ExecuteReader()) dt.Load(r);
             gridSiparis.DataSource = dt;
 
             if (gridSiparis.Columns.Contains("Id")) gridSiparis.Columns["Id"]!.Visible = false;
-            if (gridSiparis.Columns.Contains("BirimFiyat"))
-                gridSiparis.Columns["BirimFiyat"]!.DefaultCellStyle.Format = "C2";
-            if (gridSiparis.Columns.Contains("Toplam"))
-                gridSiparis.Columns["Toplam"]!.DefaultCellStyle.Format = "C2";
+            
+            // Sütun Başlıkları
+            if (gridSiparis.Columns.Contains("ParcaAdi")) gridSiparis.Columns["ParcaAdi"]!.HeaderText = "Parça Adı";
+            if (gridSiparis.Columns.Contains("ParcaNo")) gridSiparis.Columns["ParcaNo"]!.HeaderText = "Parça No";
+            if (gridSiparis.Columns.Contains("Danisman")) gridSiparis.Columns["Danisman"]!.HeaderText = "Danışman";
+            if (gridSiparis.Columns.Contains("SiparisTarihi")) gridSiparis.Columns["SiparisTarihi"]!.HeaderText = "Sipariş Tarihi";
+            if (gridSiparis.Columns.Contains("GelisTarihi")) gridSiparis.Columns["GelisTarihi"]!.HeaderText = "Geliş Tarihi";
+            if (gridSiparis.Columns.Contains("Sevkiyat")) gridSiparis.Columns["Sevkiyat"]!.HeaderText = "Sevkiyat";
 
             foreach (DataGridViewRow row in gridSiparis.Rows)
             {
                 var durum = row.Cells["Durum"].Value?.ToString();
-                row.DefaultCellStyle.BackColor = durum switch
-                {
-                    "Geldi" => Color.FromArgb(220, 255, 220),
-                    "Yolda" => Color.FromArgb(255, 250, 200),
-                    "İptal" => Color.FromArgb(255, 220, 220),
-                    _ => Color.White
-                };
+                row.DefaultCellStyle.BackColor = durum == "Geldi" ? Color.FromArgb(220, 255, 220) : Color.White;
             }
         }
 
@@ -426,80 +198,155 @@ namespace SurtasYedekParca
         {
             var f = new Form
             {
-                Text = "Yeni Sipariş",
-                Width = 480, Height = 480,
+                Text = "Yeni Sipariş Girişi",
+                Width = 900, Height = 600,
                 StartPosition = FormStartPosition.CenterParent,
                 FormBorderStyle = FormBorderStyle.FixedDialog,
                 MaximizeBox = false, MinimizeBox = false
             };
 
-            var cmbArac = new ComboBox { Left = 150, Top = 20, Width = 280, DropDownStyle = ComboBoxStyle.DropDownList };
-            var txtParcaNo = new TextBox { Left = 150, Top = 55, Width = 280 };
-            var txtParcaAdi = new TextBox { Left = 150, Top = 90, Width = 280 };
-            var dtTarih = new DateTimePicker { Left = 150, Top = 125, Width = 280, Format = DateTimePickerFormat.Short };
-            var numFiyat = new NumericUpDown { Left = 150, Top = 160, Width = 280, DecimalPlaces = 2, Maximum = 9999999 };
-            var numAdet = new NumericUpDown { Left = 150, Top = 195, Width = 280, Minimum = 1, Maximum = 9999, Value = 1 };
-            var cmbTedarikci = new ComboBox { Left = 150, Top = 230, Width = 280 };
-            cmbTedarikci.Items.AddRange(new[] { "", "Opel Türkiye", "Peugeot Türkiye", "Citroen Türkiye", "DS Türkiye", "Diğer" });
-            var txtNot = new TextBox { Left = 150, Top = 265, Width = 280, Height = 60, Multiline = true };
-            var btn = new Button
+            // Üst Bilgiler (Araç ve Sipariş Detayları)
+            var panelUst = new Panel { Dock = DockStyle.Top, Height = 120, Padding = new Padding(10) };
+            
+            var lblMarka = new Label { Text = "Araç Markası:", Left = 20, Top = 15, AutoSize = true };
+            var cmbMarka = new ComboBox { Left = 120, Top = 12, Width = 120, DropDownStyle = ComboBoxStyle.DropDownList };
+            cmbMarka.Items.AddRange(new[] { "OPEL", "PEUGEOT", "CITROEN", "DS" });
+            cmbMarka.SelectedIndex = 0;
+
+            var lblPlaka = new Label { Text = "Plaka:", Left = 260, Top = 15, AutoSize = true };
+            var txtPlaka = new TextBox { Left = 310, Top = 12, Width = 100 };
+
+            var lblDanisman = new Label { Text = "Danışman:", Left = 430, Top = 15, AutoSize = true };
+            var txtDanisman = new TextBox { Left = 500, Top = 12, Width = 120 };
+
+            var lblDepartman = new Label { Text = "Departman:", Left = 640, Top = 15, AutoSize = true };
+            var cmbDepartman = new ComboBox { Left = 720, Top = 12, Width = 120, DropDownStyle = ComboBoxStyle.DropDownList };
+            cmbDepartman.Items.AddRange(new[] { "HASAR", "GARANTİ", "MÜŞTERİ ÖDEMELİ" });
+            cmbDepartman.SelectedIndex = 0;
+
+            var lblSevkiyat = new Label { Text = "Sevkiyat:", Left = 20, Top = 55, AutoSize = true };
+            var cmbSevkiyat = new ComboBox { Left = 120, Top = 52, Width = 120, DropDownStyle = ComboBoxStyle.DropDownList };
+            cmbSevkiyat.Items.AddRange(new[] { "Yurtiçi", "Fransa" });
+            cmbSevkiyat.SelectedIndex = 0;
+
+            var lblSipTar = new Label { Text = "Sipariş Tarihi:", Left = 260, Top = 55, AutoSize = true };
+            var dtSipTar = new DateTimePicker { Left = 350, Top = 52, Width = 120, Format = DateTimePickerFormat.Short };
+
+            var lblGelisTar = new Label { Text = "Geliş Tarihi:", Left = 490, Top = 55, AutoSize = true };
+            var dtGelisTar = new DateTimePicker { Left = 570, Top = 52, Width = 120, Format = DateTimePickerFormat.Short, ShowCheckBox = true, Checked = false };
+            
+            panelUst.Controls.AddRange(new Control[] { lblMarka, cmbMarka, lblPlaka, txtPlaka, lblDanisman, txtDanisman, lblDepartman, cmbDepartman, lblSevkiyat, cmbSevkiyat, lblSipTar, dtSipTar, lblGelisTar, dtGelisTar });
+
+            // Parça Listesi (Alt Kısım)
+            var panelOrta = new Panel { Dock = DockStyle.Top, Height = 45, Padding = new Padding(10) };
+            var lblParcaNo = new Label { Text = "Parça No:", Left = 20, Top = 15, AutoSize = true };
+            var txtParcaNo = new TextBox { Left = 100, Top = 12, Width = 120 };
+            var lblParcaAdi = new Label { Text = "Parça Adı:", Left = 240, Top = 15, AutoSize = true };
+            var txtParcaAdi = new TextBox { Left = 310, Top = 12, Width = 200 };
+            var lblAdet = new Label { Text = "Adet:", Left = 530, Top = 15, AutoSize = true };
+            var numAdet = new NumericUpDown { Left = 570, Top = 12, Width = 60, Minimum = 1, Maximum = 999, Value = 1 };
+            var btnEkleListeye = new Button
             {
-                Text = "💾 Kaydet", Left = 150, Top = 340, Width = 280, Height = 40,
-                BackColor = Color.FromArgb(30, 130, 60), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
+                Text = "➕ Listeye Ekle", Left = 650, Top = 8, Width = 120, Height = 30,
+                BackColor = Color.FromArgb(30, 80, 150), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
             };
-            btn.FlatAppearance.BorderSize = 0;
+            btnEkleListeye.FlatAppearance.BorderSize = 0;
+            panelOrta.Controls.AddRange(new Control[] { lblParcaNo, txtParcaNo, lblParcaAdi, txtParcaAdi, lblAdet, numAdet, btnEkleListeye });
 
-            var araclar = new List<KeyValuePair<int, string>>();
-            using (var con = new SqliteConnection(ConnStr))
+            var gridYeni = new DataGridView
             {
-                con.Open();
-                var cmd = con.CreateCommand();
-                cmd.CommandText = "SELECT Id, Plaka || ' - ' || Marka || ' ' || Model FROM Araclar ORDER BY Plaka";
-                using var r = cmd.ExecuteReader();
-                while (r.Read()) araclar.Add(new KeyValuePair<int, string>(r.GetInt32(0), r.GetString(1)));
-            }
-            if (araclar.Count == 0)
+                Dock = DockStyle.Fill,
+                AllowUserToAddRows = false,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                RowHeadersVisible = false,
+                BackgroundColor = Color.White
+            };
+            gridYeni.Columns.Add("ParcaNo", "Parça No");
+            gridYeni.Columns.Add("ParcaAdi", "Parça Adı");
+            gridYeni.Columns.Add("Adet", "Adet");
+
+            var panelAlt = new Panel { Dock = DockStyle.Bottom, Height = 60, Padding = new Padding(10) };
+            var btnKaydet = new Button
             {
-                MessageBox.Show("Önce 'Araçlar' sekmesinden araç ekleyin!", "Uyarı",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                f.Close();
-                return;
-            }
-            cmbArac.DataSource = araclar;
-            cmbArac.DisplayMember = "Value";
-            cmbArac.ValueMember = "Key";
-
-            void Label(string t, int top) => f.Controls.Add(new Label { Text = t, Left = 20, Top = top + 3, AutoSize = true, Width = 125 });
-            Label("Araç:", 20); Label("Parça No:", 55); Label("Parça Adı:", 90);
-            Label("Sipariş Tarihi:", 125); Label("Birim Fiyat:", 160); Label("Adet:", 195);
-            Label("Tedarikçi:", 230); Label("Not:", 265);
-
-            f.Controls.AddRange(new Control[] { cmbArac, txtParcaNo, txtParcaAdi, dtTarih,
-                numFiyat, numAdet, cmbTedarikci, txtNot, btn });
-
-            btn.Click += (s, e) =>
+                Text = "💾 Tümünü Veritabanına Kaydet", Left = 20, Top = 10, Width = 250, Height = 40,
+                BackColor = Color.FromArgb(30, 130, 60), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 10, FontStyle.Bold)
+            };
+            btnKaydet.FlatAppearance.BorderSize = 0;
+            
+            var btnSilListeden = new Button
             {
-                if (string.IsNullOrWhiteSpace(txtParcaNo.Text))
-                {
-                    MessageBox.Show("Parça No zorunludur."); return;
-                }
+                Text = "Seçili Parçayı Listeden Çıkar", Left = 280, Top = 10, Width = 200, Height = 40,
+                BackColor = Color.FromArgb(200, 100, 100), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
+            };
+            btnSilListeden.FlatAppearance.BorderSize = 0;
+            btnSilListeden.Click += (s, e) => { if (gridYeni.CurrentRow != null) gridYeni.Rows.Remove(gridYeni.CurrentRow); };
+
+            panelAlt.Controls.AddRange(new Control[] { btnKaydet, btnSilListeden });
+
+            f.Controls.Add(gridYeni);
+            f.Controls.Add(panelAlt);
+            f.Controls.Add(panelOrta);
+            f.Controls.Add(panelUst);
+
+            // Parçayı Listeye Ekle
+            btnEkleListeye.Click += (s, e) =>
+            {
+                if (string.IsNullOrWhiteSpace(txtParcaNo.Text)) { MessageBox.Show("Parça No giriniz."); return; }
+                gridYeni.Rows.Add(txtParcaNo.Text.Trim().ToUpper(), txtParcaAdi.Text.Trim(), (int)numAdet.Value);
+                txtParcaNo.Clear(); txtParcaAdi.Clear(); numAdet.Value = 1; txtParcaNo.Focus();
+            };
+
+            // Veritabanına Kaydet
+            btnKaydet.Click += (s, e) =>
+            {
+                if (string.IsNullOrWhiteSpace(txtPlaka.Text)) { MessageBox.Show("Plaka zorunludur."); return; }
+                if (gridYeni.Rows.Count == 0) { MessageBox.Show("En az bir parça eklemelisiniz."); return; }
+
                 using var con = new SqliteConnection(ConnStr);
                 con.Open();
-                var cmd = con.CreateCommand();
-                cmd.CommandText = @"INSERT INTO Siparisler
-                    (AracId, ParcaNo, ParcaAdi, SiparisTarihi, BirimFiyat, Adet, Durum, Tedarikci, Notlar)
-                    VALUES(@a, @p, @pa, @t, @f, @ad, 'Bekliyor', @td, @n)";
-                cmd.Parameters.AddWithValue("@a", (int)cmbArac.SelectedValue!);
-                cmd.Parameters.AddWithValue("@p", txtParcaNo.Text.Trim().ToUpper());
-                cmd.Parameters.AddWithValue("@pa", txtParcaAdi.Text.Trim());
-                cmd.Parameters.AddWithValue("@t", dtTarih.Value.ToString("yyyy-MM-dd"));
-                cmd.Parameters.AddWithValue("@f", (double)numFiyat.Value);
-                cmd.Parameters.AddWithValue("@ad", (int)numAdet.Value);
-                cmd.Parameters.AddWithValue("@td", cmbTedarikci.Text);
-                cmd.Parameters.AddWithValue("@n", txtNot.Text);
-                cmd.ExecuteNonQuery();
-                SiparisYukle();
-                f.Close();
+                var transaction = con.BeginTransaction();
+                try
+                {
+                    foreach (DataGridViewRow row in gridYeni.Rows)
+                    {
+                        var cmd = con.CreateCommand();
+                        cmd.Transaction = transaction;
+                        cmd.CommandText = @"INSERT INTO Siparisler
+                            (Marka, Plaka, ParcaNo, ParcaAdi, Adet, Danisman, Departman, Sevkiyat, SiparisTarihi, GelisTarihi, Durum)
+                            VALUES(@m, @p, @pn, @pa, @a, @d, @dep, @sv, @st, @gt, @dur)";
+                        
+                        cmd.Parameters.AddWithValue("@m", cmbMarka.SelectedItem!.ToString());
+                        cmd.Parameters.AddWithValue("@p", txtPlaka.Text.Trim().ToUpper());
+                        cmd.Parameters.AddWithValue("@pn", row.Cells[0].Value?.ToString() ?? "");
+                        cmd.Parameters.AddWithValue("@pa", row.Cells[1].Value?.ToString() ?? "");
+                        cmd.Parameters.AddWithValue("@a", Convert.ToInt32(row.Cells[2].Value));
+                        cmd.Parameters.AddWithValue("@d", txtDanisman.Text.Trim());
+                        cmd.Parameters.AddWithValue("@dep", cmbDepartman.SelectedItem!.ToString());
+                        cmd.Parameters.AddWithValue("@sv", cmbSevkiyat.SelectedItem!.ToString());
+                        cmd.Parameters.AddWithValue("@st", dtSipTar.Value.ToString("yyyy-MM-dd"));
+                        
+                        if (dtGelisTar.Checked)
+                        {
+                            cmd.Parameters.AddWithValue("@gt", dtGelisTar.Value.ToString("yyyy-MM-dd"));
+                            cmd.Parameters.AddWithValue("@dur", "Geldi");
+                        }
+                        else
+                        {
+                            cmd.Parameters.AddWithValue("@gt", DBNull.Value);
+                            cmd.Parameters.AddWithValue("@dur", "Bekliyor");
+                        }
+                        cmd.ExecuteNonQuery();
+                    }
+                    transaction.Commit();
+                    MessageBox.Show($"{gridYeni.Rows.Count} adet parça başarıyla kaydedildi!", "Başarılı", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    f.Close();
+                    SiparisYukle();
+                }
+                catch (Exception ex)
+                {
+                    transaction.Rollback();
+                    MessageBox.Show("Kayıt sırasında hata oluştu:\n" + ex.Message);
+                }
             };
 
             f.ShowDialog();
@@ -521,7 +368,7 @@ namespace SurtasYedekParca
             var cmd = con.CreateCommand();
             cmd.CommandText = "UPDATE Siparisler SET Durum=@d, GelisTarihi=@g WHERE Id=@i";
             cmd.Parameters.AddWithValue("@d", yeni);
-            cmd.Parameters.AddWithValue("@g", yeni == "Geldi" ? DateTime.Now.ToString("yyyy-MM-dd HH:mm") : (object)DBNull.Value);
+            cmd.Parameters.AddWithValue("@g", yeni == "Geldi" ? DateTime.Now.ToString("yyyy-MM-dd") : (object)DBNull.Value);
             cmd.Parameters.AddWithValue("@i", id.Value);
             cmd.ExecuteNonQuery();
             SiparisYukle();
@@ -531,8 +378,7 @@ namespace SurtasYedekParca
         {
             var id = SeciliSiparisId();
             if (id == null) return;
-            if (MessageBox.Show("Silmek istediğinize emin misiniz?", "Onay",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            if (MessageBox.Show("Silmek istediğinize emin misiniz?", "Onay", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
             using var con = new SqliteConnection(ConnStr);
             con.Open();
             var cmd = con.CreateCommand();
@@ -542,263 +388,55 @@ namespace SurtasYedekParca
             SiparisYukle();
         }
 
-        private void CsvAktar()
+        // EXCEL ENTEGRASYONU (CSV Okuma)
+        private void ExcelAktar()
         {
-            if (gridSiparis?.DataSource is not DataTable dt || dt.Rows.Count == 0)
-            {
-                MessageBox.Show("Aktarılacak veri yok."); return;
-            }
-            using var sfd = new SaveFileDialog
-            {
-                Filter = "CSV Dosyası|*.csv",
-                FileName = $"SiparisRaporu_{DateTime.Now:yyyyMMdd_HHmm}.csv"
-            };
-            if (sfd.ShowDialog() != DialogResult.OK) return;
+            using var ofd = new OpenFileDialog { Filter = "Excel/CSV Dosyası|*.csv;*.txt", Title = "Excel'den Kaydedilmiş CSV Dosyasını Seçin" };
+            if (ofd.ShowDialog() != DialogResult.OK) return;
 
-            var sb = new StringBuilder();
-            var cols = dt.Columns.Cast<DataColumn>().Select(c => c.ColumnName);
-            sb.AppendLine(string.Join(";", cols));
-            foreach (DataRow row in dt.Rows)
+            try
             {
-                var vals = dt.Columns.Cast<DataColumn>().Select(c =>
+                var lines = File.ReadAllLines(ofd.FileName, Encoding.UTF8);
+                if (lines.Length < 2) { MessageBox.Show("Dosya boş veya geçersiz."); return; }
+
+                using var con = new SqliteConnection(ConnStr);
+                con.Open();
+                var transaction = con.BeginTransaction();
+                int sayac = 0;
+
+                // Excel'deki sütun sırasına göre: Marka, Plaka, ParcaNo, ParcaAdi, Adet, Danisman, Departman, Sevkiyat, SiparisTarihi
+                for (int i = 1; i < lines.Length; i++) // 1'den başla (Başlık satırını atla)
                 {
-                    var v = row[c]?.ToString() ?? "";
-                    return v.Contains(';') ? "\"" + v + "\"" : v;
-                });
-                sb.AppendLine(string.Join(";", vals));
+                    var parts = lines[i].Split(';'); // Excel'in Türkçe ayracı ';' dir
+                    if (parts.Length < 5) continue; // Eksik satırları atla
+
+                    var cmd = con.CreateCommand();
+                    cmd.Transaction = transaction;
+                    cmd.CommandText = @"INSERT INTO Siparisler
+                        (Marka, Plaka, ParcaNo, ParcaAdi, Adet, Danisman, Departman, Sevkiyat, SiparisTarihi, Durum)
+                        VALUES(@m, @p, @pn, @pa, @a, @d, @dep, @sv, @st, 'Bekliyor')";
+                    
+                    cmd.Parameters.AddWithValue("@m", parts.Length > 0 ? parts[0].Trim() : "BİLİNMEYEN");
+                    cmd.Parameters.AddWithValue("@p", parts.Length > 1 ? parts[1].Trim() : "-");
+                    cmd.Parameters.AddWithValue("@pn", parts.Length > 2 ? parts[2].Trim() : "-");
+                    cmd.Parameters.AddWithValue("@pa", parts.Length > 3 ? parts[3].Trim() : "");
+                    cmd.Parameters.AddWithValue("@a", parts.Length > 4 && int.TryParse(parts[4], out int a) ? a : 1);
+                    cmd.Parameters.AddWithValue("@d", parts.Length > 5 ? parts[5].Trim() : "");
+                    cmd.Parameters.AddWithValue("@dep", parts.Length > 6 ? parts[6].Trim() : "HASAR");
+                    cmd.Parameters.AddWithValue("@sv", parts.Length > 7 ? parts[7].Trim() : "Yurtiçi");
+                    cmd.Parameters.AddWithValue("@st", parts.Length > 8 ? parts[8].Trim() : DateTime.Now.ToString("yyyy-MM-dd"));
+                    
+                    cmd.ExecuteNonQuery();
+                    sayac++;
+                }
+                transaction.Commit();
+                MessageBox.Show($"{sayac} adet kayıt başarıyla içe aktarıldı!", "Başarılı");
+                SiparisYukle();
             }
-            File.WriteAllText(sfd.FileName, sb.ToString(), Encoding.UTF8);
-            MessageBox.Show("Dosya kaydedildi:\n" + sfd.FileName);
-        }
-
-        private void AracSekmeOlustur(TabPage tab)
-        {
-            var panel = new Panel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(10) };
-
-            var lblP = new Label { Text = "Plaka:", Left = 10, Top = 15, AutoSize = true };
-            var txtP = new TextBox { Left = 60, Top = 12, Width = 100 };
-            var lblM = new Label { Text = "Marka:", Left = 170, Top = 15, AutoSize = true };
-            var cmbM = new ComboBox { Left = 220, Top = 12, Width = 110, DropDownStyle = ComboBoxStyle.DropDownList };
-            cmbM.Items.AddRange(new[] { "OPEL", "PEUGEOT", "CITROEN", "DS" });
-            cmbM.SelectedIndex = 0;
-            var lblMo = new Label { Text = "Model:", Left = 340, Top = 15, AutoSize = true };
-            var txtMo = new TextBox { Left = 395, Top = 12, Width = 150 };
-            var lblS = new Label { Text = "Şasi:", Left = 555, Top = 15, AutoSize = true };
-            var txtS = new TextBox { Left = 600, Top = 12, Width = 180 };
-            var btnE = new Button
+            catch (Exception ex)
             {
-                Text = "➕ Ekle", Left = 790, Top = 8, Width = 100, Height = 32,
-                BackColor = Color.FromArgb(30, 130, 60), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
-            };
-            btnE.FlatAppearance.BorderSize = 0;
-            var btnS = new Button
-            {
-                Text = "🗑️ Sil", Left = 900, Top = 8, Width = 90, Height = 32,
-                BackColor = Color.FromArgb(200, 60, 60), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
-            };
-            btnS.FlatAppearance.BorderSize = 0;
-
-            panel.Controls.AddRange(new Control[] { lblP, txtP, lblM, cmbM, lblMo, txtMo, lblS, txtS, btnE, btnS });
-
-            gridArac = new DataGridView
-            {
-                Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false,
-                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-                RowHeadersVisible = false
-            };
-
-            tab.Controls.Add(gridArac);
-            tab.Controls.Add(panel);
-
-            void Yukle()
-            {
-                using var con = new SqliteConnection(ConnStr);
-                con.Open();
-                var cmd = con.CreateCommand();
-                cmd.CommandText = "SELECT Id, Plaka, Marka, Model, SasiNo, KayitTarihi FROM Araclar ORDER BY Plaka";
-                var dt = new DataTable();
-                using (var r = cmd.ExecuteReader()) dt.Load(r);
-                gridArac.DataSource = dt;
-                if (gridArac.Columns.Contains("Id")) gridArac.Columns["Id"]!.Visible = false;
+                MessageBox.Show("Excel aktarımı sırasında hata:\n" + ex.Message, "Hata");
             }
-            Yukle();
-
-            btnE.Click += (s, e) =>
-            {
-                if (string.IsNullOrWhiteSpace(txtP.Text)) { MessageBox.Show("Plaka zorunlu."); return; }
-                using var con = new SqliteConnection(ConnStr);
-                con.Open();
-                var cmd = con.CreateCommand();
-                cmd.CommandText = @"INSERT INTO Araclar(Plaka,Marka,Model,SasiNo,KayitTarihi)
-                                    VALUES(@p,@m,@mo,@s,@k)";
-                cmd.Parameters.AddWithValue("@p", txtP.Text.Trim().ToUpper());
-                cmd.Parameters.AddWithValue("@m", cmbM.SelectedItem!.ToString());
-                cmd.Parameters.AddWithValue("@mo", txtMo.Text.Trim());
-                cmd.Parameters.AddWithValue("@s", txtS.Text.Trim());
-                cmd.Parameters.AddWithValue("@k", DateTime.Now.ToString("yyyy-MM-dd"));
-                try { cmd.ExecuteNonQuery(); txtP.Clear(); txtMo.Clear(); txtS.Clear(); Yukle(); }
-                catch { MessageBox.Show("Bu plaka zaten kayıtlı!"); }
-            };
-
-            btnS.Click += (s, e) =>
-            {
-                if (gridArac.CurrentRow == null) return;
-                var id = Convert.ToInt32(gridArac.CurrentRow.Cells["Id"].Value);
-                if (MessageBox.Show("Araç ve tüm siparişleri silinecek. Onaylıyor musunuz?", "Onay",
-                    MessageBoxButtons.YesNo) != DialogResult.Yes) return;
-                using var con = new SqliteConnection(ConnStr);
-                con.Open();
-                var cmd = con.CreateCommand();
-                cmd.CommandText = "DELETE FROM Araclar WHERE Id=@i";
-                cmd.Parameters.AddWithValue("@i", id);
-                cmd.ExecuteNonQuery();
-                Yukle();
-            };
-        }
-
-        private void RaporSekmeOlustur(TabPage tab)
-        {
-            var panel = new Panel { Dock = DockStyle.Top, Height = 45, Padding = new Padding(10) };
-            var lbl1 = new Label { Text = "Marka Bazlı Özet:", Left = 10, Top = 15, AutoSize = true, Font = new Font("Segoe UI", 10, FontStyle.Bold) };
-            var btnYenile = new Button
-            {
-                Text = "🔄 Yenile", Left = 200, Top = 8, Width = 100, Height = 30,
-                BackColor = Color.FromArgb(30, 80, 150), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
-            };
-            btnYenile.FlatAppearance.BorderSize = 0;
-            panel.Controls.AddRange(new Control[] { lbl1, btnYenile });
-
-            var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Vertical, SplitterDistance = 600 };
-
-            var grid1 = new DataGridView
-            {
-                Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false,
-                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-                RowHeadersVisible = false
-            };
-            var grid2 = new DataGridView
-            {
-                Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false,
-                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-                RowHeadersVisible = false
-            };
-
-            split.Panel1.Controls.Add(grid1);
-            split.Panel2.Controls.Add(grid2);
-
-            var lblA = new Label
-            {
-                Text = "▸ Marka Bazlı Toplam",
-                Dock = DockStyle.Top,
-                Height = 25,
-                Font = new Font("Segoe UI", 9, FontStyle.Bold),
-                BackColor = Color.LightSteelBlue
-            };
-            var lblB = new Label
-            {
-                Text = "▸ Durum Bazlı Toplam",
-                Dock = DockStyle.Top,
-                Height = 25,
-                Font = new Font("Segoe UI", 9, FontStyle.Bold),
-                BackColor = Color.LightSteelBlue
-            };
-            split.Panel1.Controls.Add(lblA);
-            split.Panel2.Controls.Add(lblB);
-
-            tab.Controls.Add(split);
-            tab.Controls.Add(panel);
-
-            void Yukle()
-            {
-                using var con = new SqliteConnection(ConnStr);
-                con.Open();
-
-                var c1 = con.CreateCommand();
-                c1.CommandText = @"SELECT a.Marka AS Marka,
-                                    COUNT(s.Id) AS SiparisAdedi,
-                                    SUM(s.BirimFiyat * s.Adet) AS ToplamTutar
-                                   FROM Siparisler s INNER JOIN Araclar a ON a.Id=s.AracId
-                                   GROUP BY a.Marka ORDER BY ToplamTutar DESC";
-                var dt1 = new DataTable(); using (var r = c1.ExecuteReader()) dt1.Load(r);
-                grid1.DataSource = dt1;
-                if (grid1.Columns.Contains("ToplamTutar"))
-                    grid1.Columns["ToplamTutar"]!.DefaultCellStyle.Format = "C2";
-
-                var c2 = con.CreateCommand();
-                c2.CommandText = @"SELECT Durum,
-                                    COUNT(*) AS SiparisAdedi,
-                                    SUM(BirimFiyat * Adet) AS ToplamTutar
-                                   FROM Siparisler GROUP BY Durum ORDER BY Durum";
-                var dt2 = new DataTable(); using (var r = c2.ExecuteReader()) dt2.Load(r);
-                grid2.DataSource = dt2;
-                if (grid2.Columns.Contains("ToplamTutar"))
-                    grid2.Columns["ToplamTutar"]!.DefaultCellStyle.Format = "C2";
-            }
-            Yukle();
-            btnYenile.Click += (s, e) => Yukle();
-        }
-
-        private void KullaniciSekmeOlustur(TabPage tab)
-        {
-            var panel = new Panel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(10) };
-            var lbl1 = new Label { Text = "Kullanıcı Adı:", Left = 10, Top = 15, AutoSize = true };
-            var txtU = new TextBox { Left = 100, Top = 12, Width = 130 };
-            var lbl2 = new Label { Text = "Ad Soyad:", Left = 240, Top = 15, AutoSize = true };
-            var txtN = new TextBox { Left = 310, Top = 12, Width = 150 };
-            var lbl3 = new Label { Text = "Şifre:", Left = 470, Top = 15, AutoSize = true };
-            var txtP = new TextBox { Left = 515, Top = 12, Width = 120, UseSystemPasswordChar = true };
-            var lbl4 = new Label { Text = "Rol:", Left = 645, Top = 15, AutoSize = true };
-            var cmbR = new ComboBox { Left = 680, Top = 12, Width = 110, DropDownStyle = ComboBoxStyle.DropDownList };
-            cmbR.Items.AddRange(new[] { "Admin", "Kullanici", "Goruntuleyici" });
-            cmbR.SelectedIndex = 1;
-            var btnE = new Button
-            {
-                Text = "➕ Ekle", Left = 800, Top = 8, Width = 90, Height = 32,
-                BackColor = Color.FromArgb(30, 130, 60), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
-            };
-            btnE.FlatAppearance.BorderSize = 0;
-
-            panel.Controls.AddRange(new Control[] { lbl1, txtU, lbl2, txtN, lbl3, txtP, lbl4, cmbR, btnE });
-
-            gridKullanici = new DataGridView
-            {
-                Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false,
-                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-                RowHeadersVisible = false
-            };
-
-            tab.Controls.Add(gridKullanici);
-            tab.Controls.Add(panel);
-
-            void Yukle()
-            {
-                using var con = new SqliteConnection(ConnStr);
-                con.Open();
-                var cmd = con.CreateCommand();
-                cmd.CommandText = "SELECT Id, KullaniciAdi, AdSoyad, Rol, Aktif FROM Kullanicilar ORDER BY Id";
-                var dt = new DataTable(); using (var r = cmd.ExecuteReader()) dt.Load(r);
-                gridKullanici.DataSource = dt;
-                if (gridKullanici.Columns.Contains("Id")) gridKullanici.Columns["Id"]!.Visible = false;
-            }
-            Yukle();
-
-            btnE.Click += (s, e) =>
-            {
-                if (string.IsNullOrWhiteSpace(txtU.Text) || string.IsNullOrWhiteSpace(txtP.Text))
-                { MessageBox.Show("Kullanıcı adı ve şifre zorunlu."); return; }
-                using var con = new SqliteConnection(ConnStr);
-                con.Open();
-                var cmd = con.CreateCommand();
-                cmd.CommandText = @"INSERT INTO Kullanicilar(KullaniciAdi,SifreHash,AdSoyad,Rol,Aktif)
-                                    VALUES(@u,@s,@n,@r,1)";
-                cmd.Parameters.AddWithValue("@u", txtU.Text.Trim());
-                cmd.Parameters.AddWithValue("@s", Hashle(txtP.Text));
-                cmd.Parameters.AddWithValue("@n", txtN.Text.Trim());
-                cmd.Parameters.AddWithValue("@r", cmbR.SelectedItem!.ToString());
-                try { cmd.ExecuteNonQuery(); txtU.Clear(); txtN.Clear(); txtP.Clear(); Yukle(); }
-                catch { MessageBox.Show("Bu kullanıcı adı zaten kayıtlı!"); }
-            };
         }
     }
 }
