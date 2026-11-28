@@ -59,7 +59,7 @@ namespace SurtasYedekParca
             using var con = new SqliteConnection(ConnStr);
             con.Open();
             var cmd = con.CreateCommand();
-            // Yeni sipariş tablosu (Kullanıcı girişi yok, tüm alanlar var)
+            // Tüm isteklerinize uygun yeni tablo yapısı
             cmd.CommandText = @"
                 CREATE TABLE IF NOT EXISTS Siparisler(
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
