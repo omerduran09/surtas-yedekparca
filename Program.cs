@@ -218,6 +218,7 @@ namespace SurtasYedekParca
                 }
             };
 
+            // Açıklama sütununa çift tıklama özelliği İPTAL EDİLDİ. Sadece detaylara girer.
             gridAraclar.CellDoubleClick += (s, e) =>
             {
                 if (e.RowIndex >= 0)
@@ -541,7 +542,6 @@ namespace SurtasYedekParca
             grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "SiparisTarihi", HeaderText = "Sipariş Tarihi", HeaderCell = { Style = headerStyle } });
             grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "GelisTarihi", HeaderText = "Geliş Tarihi", HeaderCell = { Style = headerStyle } });
             
-            // İSTENEN ÖZELLİK: Durum sütunu ComboBox (Açılır Liste) olarak ayarlandı
             var cmbColumn = new DataGridViewComboBoxColumn 
             { 
                 Name = "Durum", 
@@ -574,7 +574,6 @@ namespace SurtasYedekParca
             };
             itemBugun.Click += (s, e) => { grid.CurrentCell.Value = DateTime.Now.ToString("yyyy-MM-dd"); };
 
-            // İSTENEN ÖZELLİK: Comboboxtan seçim yapıldığında renk değişsin
             grid.CurrentCellDirtyStateChanged += (s, e) =>
             {
                 if (grid.IsCurrentCellDirty && grid.CurrentCell is DataGridViewComboBoxCell)
@@ -589,9 +588,9 @@ namespace SurtasYedekParca
                 {
                     string durum = grid.Rows[e.RowIndex].Cells["Durum"].Value?.ToString() ?? "";
                     if (durum == "Geldi")
-                        grid.Rows[e.RowIndex].Cells["Durum"].Style.BackColor = Color.LightGreen;
+                        grid.Rows[e.RowIndex].DefaultCellStyle.BackColor = Color.LightGreen;
                     else if (durum == "Bekliyor")
-                        grid.Rows[e.RowIndex].Cells["Durum"].Style.BackColor = Color.Orange;
+                        grid.Rows[e.RowIndex].DefaultCellStyle.BackColor = Color.Orange;
                 }
             };
 
@@ -635,9 +634,9 @@ namespace SurtasYedekParca
 
                     string durum = row["Durum"].ToString();
                     if (durum == "Geldi")
-                        grid.Rows[rowIndex].Cells["Durum"].Style.BackColor = Color.LightGreen;
+                        grid.Rows[rowIndex].DefaultCellStyle.BackColor = Color.LightGreen;
                     else if (durum == "Bekliyor")
-                        grid.Rows[rowIndex].Cells["Durum"].Style.BackColor = Color.Orange;
+                        grid.Rows[rowIndex].DefaultCellStyle.BackColor = Color.Orange;
                 }
             }
             Yukle();
