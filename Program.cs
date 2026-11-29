@@ -422,7 +422,6 @@ namespace SurtasYedekParca
             var lblModel = new Label { Text = "Araç Modeli:", Left = 20, Top = 55, AutoSize = true };
             var cmbModel = new ComboBox { Left = 130, Top = 52, Width = 150 };
             
-            // İSTENEN ÖZELLİK: Markaya Göre Modeller Güncellendi
             cmbMarka.SelectedIndexChanged += (s, e) =>
             {
                 cmbModel.Items.Clear();
@@ -442,7 +441,6 @@ namespace SurtasYedekParca
                         break;
                 }
             };
-            // Form açıldığında ilk markanın modellerini yükle
             cmbMarka.SelectedIndex = -1;
             cmbMarka.SelectedIndex = 0;
 
@@ -480,17 +478,21 @@ namespace SurtasYedekParca
             
             panelOrta.Controls.AddRange(new Control[] { lblParcaNo, txtParcaNo, lblParcaAdi, txtParcaAdi, lblAdet, numAdet, lblFiyat, numFiyat });
 
+            // HATA ÇÖZÜMÜ: DataGridView'in kendi başına veri tipi atamasını engelliyoruz ve hepsini TextBox yapıyoruz.
             var gridYeni = new DataGridView
             {
-                Dock = DockStyle.Fill, AllowUserToAddRows = false,
+                Dock = DockStyle.Fill, 
+                AllowUserToAddRows = false,
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-                RowHeadersVisible = false, BackgroundColor = Color.White
+                RowHeadersVisible = false, 
+                BackgroundColor = Color.White,
+                AutoGenerateColumns = false // KENDİ BAŞINA SÜTUN OLUŞTURMASINI ENGELLE
             };
             
-            gridYeni.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaNo", HeaderText = "Parça No", ValueType = typeof(string) });
-            gridYeni.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaAdi", HeaderText = "Parça Adı", ValueType = typeof(string) });
-            gridYeni.Columns.Add(new DataGridViewTextBoxColumn { Name = "Adet", HeaderText = "Adet", ValueType = typeof(int) });
-            gridYeni.Columns.Add(new DataGridViewTextBoxColumn { Name = "Fiyat", HeaderText = "Birim Fiyat", ValueType = typeof(decimal) });
+            gridYeni.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaNo", HeaderText = "Parça No" });
+            gridYeni.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaAdi", HeaderText = "Parça Adı" });
+            gridYeni.Columns.Add(new DataGridViewTextBoxColumn { Name = "Adet", HeaderText = "Adet" });
+            gridYeni.Columns.Add(new DataGridViewTextBoxColumn { Name = "Fiyat", HeaderText = "Birim Fiyat" });
 
             var panelAlt = new Panel { Dock = DockStyle.Bottom, Height = 60, Padding = new Padding(10) };
             
@@ -518,7 +520,13 @@ namespace SurtasYedekParca
             btnEkleListeye.Click += (s, e) =>
             {
                 if (string.IsNullOrWhiteSpace(txtParcaNo.Text)) { MessageBox.Show("Parça No giriniz."); return; }
-                gridYeni.Rows.Add(txtParcaNo.Text.Trim().ToUpper(), txtParcaAdi.Text.Trim(), (int)numAdet.Value, numFiyat.Value);
+                
+                // HATA ÇÖZÜMÜ: Değerleri metne çevirerek ekliyoruz ki hata vermesin
+                string adetStr = numAdet.Value.ToString();
+                string fiyatStr = numFiyat.Value.ToString("0.00"); 
+                
+                gridYeni.Rows.Add(txtParcaNo.Text.Trim().ToUpper(), txtParcaAdi.Text.Trim(), adetStr, fiyatStr);
+                
                 txtParcaNo.Clear(); txtParcaAdi.Clear(); numAdet.Value = 1; numFiyat.Value = 0; txtParcaNo.Focus();
             };
 
@@ -526,6 +534,9 @@ namespace SurtasYedekParca
             {
                 if (string.IsNullOrWhiteSpace(txtPlaka.Text)) { MessageBox.Show("Plaka zorunludur."); return; }
                 if (gridYeni.Rows.Count == 0) { MessageBox.Show("En az bir parça eklemelisiniz."); return; }
+
+                // HATA ÇÖZÜMÜ: Tablodaki seçili hücreyi bırak, yoksa çakışma yapar
+                gridYeni.CurrentCell = null;
 
                 using var con = new SqliteConnection(ConnStr);
                 con.Open();
@@ -547,8 +558,14 @@ namespace SurtasYedekParca
                         cmd.Parameters.AddWithValue("@p", txtPlaka.Text.Trim().ToUpper());
                         cmd.Parameters.AddWithValue("@pn", row.Cells["ParcaNo"].Value?.ToString() ?? "");
                         cmd.Parameters.AddWithValue("@pa", row.Cells["ParcaAdi"].Value?.ToString() ?? "");
-                        cmd.Parameters.AddWithValue("@a", Convert.ToInt32(row.Cells["Adet"].Value));
-                        cmd.Parameters.AddWithValue("@f", Convert.ToDecimal(row.Cells["Fiyat"].Value));
+                        
+                        // Metin olarak girilen sayıları güvenli bir şekilde ondalığa ve tam sayıya çeviriyoruz
+                        decimal.TryParse(row.Cells["Fiyat"].Value?.ToString(), out decimal fiyat);
+                        int.TryParse(row.Cells["Adet"].Value?.ToString(), out int adet);
+                        if (adet == 0) adet = 1; // Adet 0 çıkarsa varsayılan 1 yap
+
+                        cmd.Parameters.AddWithValue("@a", adet);
+                        cmd.Parameters.AddWithValue("@f", (double)fiyat);
                         cmd.Parameters.AddWithValue("@d", txtDanisman.Text.Trim());
                         cmd.Parameters.AddWithValue("@dep", cmbDepartman.SelectedItem!.ToString());
                         cmd.Parameters.AddWithValue("@sv", cmbSevkiyat.SelectedItem!.ToString());
