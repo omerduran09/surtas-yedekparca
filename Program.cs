@@ -35,7 +35,7 @@ namespace SurtasYedekParca
             InitializeComponent();
             Text = "Surtaş Otomotiv - Yedek Parça Takip Sistemi";
             Width = 1300;
-            Height = 800; // İmza için yüksekliği biraz artırdık
+            Height = 800;
             StartPosition = FormStartPosition.CenterScreen;
             WindowState = FormWindowState.Maximized;
             Font = new Font("Segoe UI", 9);
@@ -85,7 +85,6 @@ namespace SurtasYedekParca
 
         private void AnaEkranOlustur()
         {
-            // Alt kısımdaki imza paneli
             var pnlAlt = new Panel { Dock = DockStyle.Bottom, Height = 30, BackColor = Color.FromArgb(240, 244, 248) };
             var lblImza = new Label
             {
@@ -93,7 +92,7 @@ namespace SurtasYedekParca
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleCenter,
                 ForeColor = Color.Black,
-                Font = new Font("Segoe UI", 9, FontStyle.Bold) // Kalın ve Küçük Punto
+                Font = new Font("Segoe UI", 9, FontStyle.Bold)
             };
             pnlAlt.Controls.Add(lblImza);
 
@@ -108,7 +107,6 @@ namespace SurtasYedekParca
             tabMain.TabPages.Add(tabSiparis);
             tabMain.TabPages.Add(tabRapor);
 
-            // Sıralama önemli: Önce alt panel, sonra tab eklenmeli ki tab üstte kalsın
             Controls.Add(tabMain);
             Controls.Add(pnlAlt); 
 
@@ -423,17 +421,30 @@ namespace SurtasYedekParca
 
             var lblModel = new Label { Text = "Araç Modeli:", Left = 20, Top = 55, AutoSize = true };
             var cmbModel = new ComboBox { Left = 130, Top = 52, Width = 150 };
+            
+            // İSTENEN ÖZELLİK: Markaya Göre Modeller Güncellendi
             cmbMarka.SelectedIndexChanged += (s, e) =>
             {
                 cmbModel.Items.Clear();
                 switch (cmbMarka.SelectedItem?.ToString())
                 {
-                    case "OPEL": cmbModel.Items.AddRange(new[] { "Astra", "Corsa", "Insignia", "Mokka", "Grandland", "Combo" }); break;
-                    case "PEUGEOT": cmbModel.Items.AddRange(new[] { "208", "301", "308", "3008", "408", "Rifter" }); break;
-                    case "CITROEN": cmbModel.Items.AddRange(new[] { "C3", "C4", "C5", "Berlingo", "Jumpy", "EC3", "E-C4" }); break;
-                    case "DS": cmbModel.Items.AddRange(new[] { "DS3", "DS4", "DS7", "DS9" }); break;
+                    case "OPEL": 
+                        cmbModel.Items.AddRange(new[] { "Astra", "Corsa", "Grandland", "Frontera", "Mokka", "Crossland", "Combo", "Vivaro", "Movano", "Insignia" }); 
+                        break;
+                    case "PEUGEOT": 
+                        cmbModel.Items.AddRange(new[] { "208", "308", "408", "508", "2008", "3008", "5008", "Rifter", "Expert", "Boxer", "301" }); 
+                        break;
+                    case "CITROEN": 
+                        cmbModel.Items.AddRange(new[] { "C3", "C3 Aircross", "C4", "C4X", "C5 Aircross", "Berlingo", "Ami", "Jumpy", "Spacetourer", "C-Elysee" }); 
+                        break;
+                    case "DS": 
+                        cmbModel.Items.AddRange(new[] { "DS3", "DS4", "DS7", "DS9" }); 
+                        break;
                 }
             };
+            // Form açıldığında ilk markanın modellerini yükle
+            cmbMarka.SelectedIndex = -1;
+            cmbMarka.SelectedIndex = 0;
 
             var lblPlaka = new Label { Text = "Plaka:", Left = 20, Top = 90, AutoSize = true };
             var txtPlaka = new TextBox { Left = 130, Top = 87, Width = 150 };
@@ -443,7 +454,7 @@ namespace SurtasYedekParca
 
             var lblDepartman = new Label { Text = "Departman:", Left = 310, Top = 55, AutoSize = true };
             var cmbDepartman = new ComboBox { Left = 400, Top = 52, Width = 150, DropDownStyle = ComboBoxStyle.DropDownList };
-            cmbDepartman.Items.AddRange(new[] { "HASAR", "GARANTİ", "MÜŞTERİ ÖDEMELİ", "ÜCRETLİ", "AKSESUAR" });
+            cmbDepartman.Items.AddRange(new[] { "HASAR", "GARANTİ", "ÜCRETLİ", "AKSESUAR" });
             cmbDepartman.SelectedIndex = 0;
 
             var lblSevkiyat = new Label { Text = "Sevkiyat:", Left = 310, Top = 90, AutoSize = true };
@@ -475,10 +486,11 @@ namespace SurtasYedekParca
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
                 RowHeadersVisible = false, BackgroundColor = Color.White
             };
-            gridYeni.Columns.Add("ParcaNo", "Parça No");
-            gridYeni.Columns.Add("ParcaAdi", "Parça Adı");
-            gridYeni.Columns.Add("Adet", "Adet");
-            gridYeni.Columns.Add("Fiyat", "Birim Fiyat");
+            
+            gridYeni.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaNo", HeaderText = "Parça No", ValueType = typeof(string) });
+            gridYeni.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaAdi", HeaderText = "Parça Adı", ValueType = typeof(string) });
+            gridYeni.Columns.Add(new DataGridViewTextBoxColumn { Name = "Adet", HeaderText = "Adet", ValueType = typeof(int) });
+            gridYeni.Columns.Add(new DataGridViewTextBoxColumn { Name = "Fiyat", HeaderText = "Birim Fiyat", ValueType = typeof(decimal) });
 
             var panelAlt = new Panel { Dock = DockStyle.Bottom, Height = 60, Padding = new Padding(10) };
             
@@ -506,7 +518,7 @@ namespace SurtasYedekParca
             btnEkleListeye.Click += (s, e) =>
             {
                 if (string.IsNullOrWhiteSpace(txtParcaNo.Text)) { MessageBox.Show("Parça No giriniz."); return; }
-                gridYeni.Rows.Add(txtParcaNo.Text.Trim().ToUpper(), txtParcaAdi.Text.Trim(), (int)numAdet.Value, (double)numFiyat.Value);
+                gridYeni.Rows.Add(txtParcaNo.Text.Trim().ToUpper(), txtParcaAdi.Text.Trim(), (int)numAdet.Value, numFiyat.Value);
                 txtParcaNo.Clear(); txtParcaAdi.Clear(); numAdet.Value = 1; numFiyat.Value = 0; txtParcaNo.Focus();
             };
 
@@ -522,6 +534,8 @@ namespace SurtasYedekParca
                 {
                     foreach (DataGridViewRow row in gridYeni.Rows)
                     {
+                        if (row.IsNewRow) continue;
+                        
                         var cmd = con.CreateCommand();
                         cmd.Transaction = transaction;
                         cmd.CommandText = @"INSERT INTO Siparisler
@@ -531,10 +545,10 @@ namespace SurtasYedekParca
                         cmd.Parameters.AddWithValue("@m", cmbMarka.SelectedItem!.ToString());
                         cmd.Parameters.AddWithValue("@mo", cmbModel.Text.Trim()); 
                         cmd.Parameters.AddWithValue("@p", txtPlaka.Text.Trim().ToUpper());
-                        cmd.Parameters.AddWithValue("@pn", row.Cells[0].Value?.ToString() ?? "");
-                        cmd.Parameters.AddWithValue("@pa", row.Cells[1].Value?.ToString() ?? "");
-                        cmd.Parameters.AddWithValue("@a", Convert.ToInt32(row.Cells[2].Value));
-                        cmd.Parameters.AddWithValue("@f", Convert.ToDouble(row.Cells[3].Value));
+                        cmd.Parameters.AddWithValue("@pn", row.Cells["ParcaNo"].Value?.ToString() ?? "");
+                        cmd.Parameters.AddWithValue("@pa", row.Cells["ParcaAdi"].Value?.ToString() ?? "");
+                        cmd.Parameters.AddWithValue("@a", Convert.ToInt32(row.Cells["Adet"].Value));
+                        cmd.Parameters.AddWithValue("@f", Convert.ToDecimal(row.Cells["Fiyat"].Value));
                         cmd.Parameters.AddWithValue("@d", txtDanisman.Text.Trim());
                         cmd.Parameters.AddWithValue("@dep", cmbDepartman.SelectedItem!.ToString());
                         cmd.Parameters.AddWithValue("@sv", cmbSevkiyat.SelectedItem!.ToString());
@@ -585,7 +599,7 @@ namespace SurtasYedekParca
 
             var lblDepartman = new Label { Text = "Departman:", Left = 20, Top = 195, AutoSize = true };
             var cmbDepartman = new ComboBox { Left = 130, Top = 192, Width = 250, DropDownStyle = ComboBoxStyle.DropDownList };
-            cmbDepartman.Items.AddRange(new[] { "HASAR", "GARANTİ", "MÜŞTERİ ÖDEMELİ", "ÜCRETLİ", "AKSESUAR" });
+            cmbDepartman.Items.AddRange(new[] { "HASAR", "GARANTİ", "ÜCRETLİ", "AKSESUAR" });
             cmbDepartman.SelectedIndex = 0;
 
             var lblSevkiyat = new Label { Text = "Sevkiyat:", Left = 20, Top = 230, AutoSize = true };
