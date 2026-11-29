@@ -119,28 +119,36 @@ namespace SurtasYedekParca
             var filtre = new Panel { Dock = DockStyle.Top, Height = 55, Padding = new Padding(10) };
 
             var lblA = new Label { Text = "Araç / Plaka Ara:", Left = 10, Top = 15, AutoSize = true, Font = new Font("Segoe UI", 9, FontStyle.Bold) };
-            txtArama = new TextBox { Left = 120, Top = 12, Width = 200 };
+            txtArama = new TextBox { Left = 120, Top = 12, Width = 180 };
             txtArama.TextChanged += (s, e) => AraclariYukle(txtArama.Text);
 
             var btnYeniArac = new Button
             {
-                Text = "➕ Yeni Araç ve Sipariş Ekle", Left = 340, Top = 8, Width = 200, Height = 35,
+                Text = "➕ Yeni Araç ve Sipariş Ekle", Left = 310, Top = 8, Width = 190, Height = 35,
                 BackColor = Color.FromArgb(30, 130, 60), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 9, FontStyle.Bold)
             };
             btnYeniArac.FlatAppearance.BorderSize = 0;
             btnYeniArac.Click += (s, e) => YeniAracSiparisDialog();
 
-            var lblBilgi = new Label { Text = "💡 Detaylar için araca ÇİFT TIKLAYIN.", Left = 560, Top = 16, AutoSize = true, ForeColor = Color.DarkRed };
+            var btnAracSil = new Button
+            {
+                Text = "🗑️ Aracı Sil", Left = 510, Top = 8, Width = 110, Height = 35,
+                BackColor = Color.Red, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 9, FontStyle.Bold)
+            };
+            btnAracSil.FlatAppearance.BorderSize = 0;
+            btnAracSil.Click += (s, e) => AracSil();
+
+            var lblBilgi = new Label { Text = "💡 Detaylar için araca ÇİFT TIKLAYIN.", Left = 640, Top = 16, AutoSize = true, ForeColor = Color.DarkRed };
 
             var btnListeExcel = new Button
             {
-                Text = "📥 Listeyi Excel'e Aktar", Left = 820, Top = 8, Width = 170, Height = 35,
+                Text = "📥 Listeyi Excel'e Aktar", Left = 880, Top = 8, Width = 170, Height = 35,
                 BackColor = Color.FromArgb(60, 120, 60), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
             };
             btnListeExcel.FlatAppearance.BorderSize = 0;
             btnListeExcel.Click += (s, e) => ExcelAktar(gridAraclar, "Arac_Listesi");
 
-            filtre.Controls.AddRange(new Control[] { lblA, txtArama, btnYeniArac, lblBilgi, btnListeExcel });
+            filtre.Controls.AddRange(new Control[] { lblA, txtArama, btnYeniArac, btnAracSil, lblBilgi, btnListeExcel });
 
             gridAraclar = new DataGridView
             {
@@ -153,16 +161,18 @@ namespace SurtasYedekParca
                 BackgroundColor = Color.White,
                 AlternatingRowsDefaultCellStyle = new DataGridViewCellStyle { BackColor = Color.FromArgb(245, 248, 252) },
                 RowTemplate = { Height = 35 },
-                AutoGenerateColumns = false // KENDİ KAFASINA SÜTUN EKLEMESİNİ ENGELLE
+                AutoGenerateColumns = false
             };
-
-            // Sütunları manuel tanımla (Hepsi Text)
-            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Plaka", HeaderText = "Araç Plakası" });
-            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Marka", HeaderText = "Marka" });
-            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Model", HeaderText = "Model" });
-            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Danisman", HeaderText = "Danışman" });
-            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Departmanlar", HeaderText = "Departman" });
-            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "ToplamSiparis", HeaderText = "Toplam Sipariş" });
+            
+            // İSTENEN ÖZELLİK: Sütun başlıkları kalın punto
+            var headerStyle = new DataGridViewCellStyle { Font = new Font("Segoe UI", 9, FontStyle.Bold) };
+            
+            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Plaka", HeaderText = "Araç Plakası", HeaderCell = { Style = headerStyle } });
+            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Marka", HeaderText = "Marka", HeaderCell = { Style = headerStyle } });
+            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Model", HeaderText = "Model", HeaderCell = { Style = headerStyle } });
+            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Danisman", HeaderText = "Danışman", HeaderCell = { Style = headerStyle } });
+            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Departmanlar", HeaderText = "Departman", HeaderCell = { Style = headerStyle } });
+            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "ToplamSiparis", HeaderText = "Toplam Sipariş", HeaderCell = { Style = headerStyle } });
 
             gridAraclar.CellDoubleClick += (s, e) =>
             {
@@ -307,11 +317,10 @@ namespace SurtasYedekParca
             var dt = new DataTable();
             using (var r = cmd.ExecuteReader()) dt.Load(r);
 
-            // KESİN ÇÖZÜM: Satırları döngüyle tek tek yazdırıyoruz, DataSource kullanmıyoruz.
             gridAraclar.Rows.Clear();
             foreach (DataRow row in dt.Rows)
             {
-                gridAraclar.Rows.Add(
+                int rowIndex = gridAraclar.Rows.Add(
                     row["Plaka"].ToString(),
                     row["Marka"].ToString(),
                     row["Model"].ToString(),
@@ -319,6 +328,40 @@ namespace SurtasYedekParca
                     row["Departmanlar"].ToString(),
                     row["ToplamSiparis"].ToString()
                 );
+
+                // İSTENEN ÖZELLİK: Markaya göre arka plan rengi
+                string marka = row["Marka"].ToString().ToUpper();
+                if (marka == "OPEL")
+                    gridAraclar.Rows[rowIndex].DefaultCellStyle.BackColor = Color.Yellow;
+                else if (marka == "PEUGEOT")
+                    gridAraclar.Rows[rowIndex].DefaultCellStyle.BackColor = Color.LightSkyBlue;
+                else if (marka == "CITROEN")
+                    gridAraclar.Rows[rowIndex].DefaultCellStyle.BackColor = Color.LightCoral; // Kırmızımsı
+            }
+        }
+
+        private void AracSil()
+        {
+            if (gridAraclar.CurrentRow == null)
+            {
+                MessageBox.Show("Lütfen silinecek aracı seçin.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            string plaka = gridAraclar.CurrentRow.Cells["Plaka"].Value?.ToString() ?? "";
+            if (string.IsNullOrEmpty(plaka)) return;
+
+            if (MessageBox.Show($"{plaka} plakalı aracı ve bu araca ait TÜM siparişleri silmek istediğinize emin misiniz?", "Araç Silme Onayı", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+            {
+                using var con = new SqliteConnection(ConnStr);
+                con.Open();
+                var cmd = con.CreateCommand();
+                cmd.CommandText = "DELETE FROM Siparisler WHERE Plaka = @p";
+                cmd.Parameters.AddWithValue("@p", plaka);
+                cmd.ExecuteNonQuery();
+                
+                AraclariYukle();
+                RaporlariYukle();
             }
         }
 
@@ -342,63 +385,105 @@ namespace SurtasYedekParca
                 ForeColor = Color.White
             };
 
-            var panelButonlar = new Panel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(10) };
+            var panelButonlar = new Panel { Dock = DockStyle.Top, Height = 55, Padding = new Padding(10) };
             
             var btnYeniParca = new Button
             {
-                Text = "➕ Bu Araca Yeni Parça Ekle", Left = 10, Top = 8, Width = 200, Height = 32,
+                Text = "➕ Bu Araca Parça Ekle", Left = 10, Top = 8, Width = 170, Height = 35,
                 BackColor = Color.FromArgb(30, 130, 60), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
             };
             btnYeniParca.FlatAppearance.BorderSize = 0;
 
-            var btnGeldi = new Button
-            {
-                Text = "✅ Seçili Parçayı Geldi Yap", Left = 220, Top = 8, Width = 180, Height = 32,
-                BackColor = Color.FromArgb(40, 160, 70), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
-            };
-            btnGeldi.FlatAppearance.BorderSize = 0;
-
             var btnSil = new Button
             {
-                Text = "🗑️ Seçili Parçayı Sil", Left = 410, Top = 8, Width = 160, Height = 32,
-                BackColor = Color.FromArgb(200, 60, 60), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
+                Text = "🗑️ Seçili Parçayı Sil", Left = 190, Top = 8, Width = 160, Height = 35,
+                BackColor = Color.Red, ForeColor = Color.White, FlatStyle = FlatStyle.Flat
             };
             btnSil.FlatAppearance.BorderSize = 0;
 
+            // İSTENEN ÖZELLİK: Kaydet Butonu
+            var btnDegisiklikleriKaydet = new Button
+            {
+                Text = "💾 Değişiklikleri Kaydet", Left = 360, Top = 8, Width = 200, Height = 35,
+                BackColor = Color.FromArgb(30, 100, 200), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 9, FontStyle.Bold)
+            };
+            btnDegisiklikleriKaydet.FlatAppearance.BorderSize = 0;
+
             var btnDetayExcel = new Button
             {
-                Text = "📥 Bu Listeyi Excel'e Aktar", Left = 580, Top = 8, Width = 200, Height = 32,
+                Text = "📥 Excel'e Aktar", Left = 570, Top = 8, Width = 150, Height = 35,
                 BackColor = Color.FromArgb(60, 120, 60), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
             };
             btnDetayExcel.FlatAppearance.BorderSize = 0;
 
-            panelButonlar.Controls.AddRange(new Control[] { btnYeniParca, btnGeldi, btnSil, btnDetayExcel });
+            panelButonlar.Controls.AddRange(new Control[] { btnYeniParca, btnSil, btnDegisiklikleriKaydet, btnDetayExcel });
 
             var grid = new DataGridView
             {
                 Dock = DockStyle.Fill, 
-                ReadOnly = true, 
                 AllowUserToAddRows = false,
-                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                SelectionMode = DataGridViewSelectionMode.CellSelect, // Hücre seçimi açık
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
                 RowHeadersVisible = false, 
                 BackgroundColor = Color.White,
                 AutoGenerateColumns = false
             };
 
-            // Tüm sütunları metin olarak tanımlıyoruz
-            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Id", HeaderText = "No", Width = 50, Visible = false });
-            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaNo", HeaderText = "Parça No" });
-            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaAdi", HeaderText = "Parça Adı" });
-            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Adet", HeaderText = "Adet" });
-            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "BirimFiyat", HeaderText = "Birim Fiyat" });
-            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Danisman", HeaderText = "Danışman" });
-            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Departman", HeaderText = "Departman" });
-            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Sevkiyat", HeaderText = "Sevkiyat" });
-            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "SiparisTarihi", HeaderText = "Sipariş Tarihi" });
-            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "GelisTarihi", HeaderText = "Geliş Tarihi" });
-            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Durum", HeaderText = "Durum" });
+            var headerStyle = new DataGridViewCellStyle { Font = new Font("Segoe UI", 9, FontStyle.Bold) };
 
+            // İSTENEN ÖZELLİK: Hücre içi düzenlemelere uygun sütunlar
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Id", HeaderText = "No", Width = 50, Visible = false });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaNo", HeaderText = "Parça No", ReadOnly = true, HeaderCell = { Style = headerStyle } });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaAdi", HeaderText = "Parça Adı", ReadOnly = true, HeaderCell = { Style = headerStyle } });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Adet", HeaderText = "Adet", ReadOnly = true, HeaderCell = { Style = headerStyle } });
+            
+            // Birim Fiyat, Tarihler ve Durum düzenlenebilir
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "BirimFiyat", HeaderText = "Birim Fiyat", HeaderCell = { Style = headerStyle } });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Danisman", HeaderText = "Danışman", ReadOnly = true, HeaderCell = { Style = headerStyle } });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Departman", HeaderText = "Departman", ReadOnly = true, HeaderCell = { Style = headerStyle } });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Sevkiyat", HeaderText = "Sevkiyat", ReadOnly = true, HeaderCell = { Style = headerStyle } });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "SiparisTarihi", HeaderText = "Sipariş Tarihi", HeaderCell = { Style = headerStyle } });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "GelisTarihi", HeaderText = "Geliş Tarihi", HeaderCell = { Style = headerStyle } });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Durum", HeaderText = "Durum", HeaderCell = { Style = headerStyle } });
+
+            // İSTENEN ÖZELLİK: Sağ tık menüsü
+            var contextMenu = new ContextMenuStrip();
+            var itemBekliyor = contextMenu.Items.Add("Bekliyor Yap");
+            var itemGeldi = contextMenu.Items.Add("Geldi Yap");
+            contextMenu.Items.Add(new ToolStripSeparator());
+            var itemBugun = contextMenu.Items.Add("Bugünün Tarihi");
+
+            grid.CellMouseClick += (s, e) =>
+            {
+                if (e.Button == MouseButtons.Right && e.RowIndex >= 0)
+                {
+                    grid.CurrentCell = grid.Rows[e.RowIndex].Cells[e.ColumnIndex];
+                    string colName = grid.Columns[e.ColumnIndex].Name;
+
+                    if (colName == "Durum")
+                    {
+                        contextMenu.Items[2].Visible = false;
+                        contextMenu.Show(grid, e.Location);
+                    }
+                    else if (colName == "SiparisTarihi" || colName == "GelisTarihi")
+                    {
+                        itemBekliyor.Visible = false;
+                        itemGeldi.Visible = false;
+                        contextMenu.Items[2].Visible = true;
+                        contextMenu.Show(grid, e.Location);
+                    }
+                    else
+                    {
+                        contextMenu.Hide();
+                    }
+                }
+            };
+
+            itemBekliyor.Click += (s, e) => { grid.CurrentCell.Value = "Bekliyor"; };
+            itemGeldi.Click += (s, e) => { grid.CurrentCell.Value = "Geldi"; };
+            itemBugun.Click += (s, e) => { grid.CurrentCell.Value = DateTime.Now.ToString("yyyy-MM-dd"); };
+
+            // Renklendirme ve İşlemler
             void Yukle()
             {
                 grid.Rows.Clear();
@@ -408,13 +493,12 @@ namespace SurtasYedekParca
                 var cmd = con.CreateCommand();
                 
                 cmd.CommandText = @"
-                    SELECT Id, ParcaNo, 
-                           IFNULL(ParcaAdi, '') AS ParcaAdi, 
+                    SELECT Id, ParcaNo, IFNULL(ParcaAdi, '') AS ParcaAdi, 
                            CAST(Adet AS TEXT) AS Adet, 
                            PRINTF('%.2f', BirimFiyat) AS BirimFiyat, 
                            IFNULL(Danisman, '') AS Danisman, 
-                           Departman, Sevkiyat, 
-                           SiparisTarihi, IFNULL(GelisTarihi, '-') AS GelisTarihi, Durum
+                           Departman, Sevkiyat, SiparisTarihi, 
+                           IFNULL(GelisTarihi, '-') AS GelisTarihi, Durum
                     FROM Siparisler 
                     WHERE Plaka = @p ORDER BY Id DESC";
                 cmd.Parameters.AddWithValue("@p", plaka);
@@ -422,7 +506,6 @@ namespace SurtasYedekParca
                 var dt = new DataTable();
                 using (var r = cmd.ExecuteReader()) dt.Load(r);
 
-                // KESİN ÇÖZÜM: DataSource KULLANMIYORUZ. Verileri döngüyle hücrelere basıyoruz.
                 foreach (DataRow row in dt.Rows)
                 {
                     int rowIndex = grid.Rows.Add(
@@ -430,7 +513,7 @@ namespace SurtasYedekParca
                         row["ParcaNo"].ToString(),
                         row["ParcaAdi"].ToString(),
                         row["Adet"].ToString(),
-                        row["BirimFiyat"].ToString() + " TL",
+                        row["BirimFiyat"].ToString(),
                         row["Danisman"].ToString(),
                         row["Departman"].ToString(),
                         row["Sevkiyat"].ToString(),
@@ -439,27 +522,65 @@ namespace SurtasYedekParca
                         row["Durum"].ToString()
                     );
 
-                    if (row["Durum"].ToString() == "Geldi")
-                        grid.Rows[rowIndex].DefaultCellStyle.BackColor = Color.FromArgb(220, 255, 220);
+                    // Durum renklendirmesi
+                    string durum = row["Durum"].ToString();
+                    if (durum == "Geldi")
+                        grid.Rows[rowIndex].Cells["Durum"].Style.BackColor = Color.LightGreen;
+                    else if (durum == "Bekliyor")
+                        grid.Rows[rowIndex].Cells["Durum"].Style.BackColor = Color.Orange;
                 }
             }
             Yukle();
 
-            btnYeniParca.Click += (s, e) => { ParcaEkleDialog(plaka, marka, model); Yukle(); };
-
-            btnGeldi.Click += (s, e) =>
+            // Değişiklikleri Kaydet Butonu İşlemi
+            btnDegisiklikleriKaydet.Click += (s, e) =>
             {
-                if (grid.CurrentRow == null) { MessageBox.Show("Lütfen bir parça seçin."); return; }
-                int id = Convert.ToInt32(grid.CurrentRow.Cells["Id"].Value);
                 using var con = new SqliteConnection(ConnStr);
                 con.Open();
-                var cmd = con.CreateCommand();
-                cmd.CommandText = "UPDATE Siparisler SET Durum='Geldi', GelisTarihi=@g WHERE Id=@i";
-                cmd.Parameters.AddWithValue("@g", DateTime.Now.ToString("yyyy-MM-dd"));
-                cmd.Parameters.AddWithValue("@i", id);
-                cmd.ExecuteNonQuery();
-                Yukle(); RaporlariYukle();
+                var transaction = con.BeginTransaction();
+
+                try
+                {
+                    foreach (DataGridViewRow row in grid.Rows)
+                    {
+                        if (row.Cells["Id"].Value == null) continue;
+                        int id = Convert.ToInt32(row.Cells["Id"].Value);
+
+                        decimal.TryParse(row.Cells["BirimFiyat"].Value?.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal fiyat);
+                        string sipTar = row.Cells["SiparisTarihi"].Value?.ToString() ?? DateTime.Now.ToString("yyyy-MM-dd");
+                        string gelTar = row.Cells["GelisTarihi"].Value?.ToString() ?? "";
+                        if (gelTar == "-") gelTar = "";
+                        string durum = row.Cells["Durum"].Value?.ToString() ?? "Bekliyor";
+
+                        var cmd = con.CreateCommand();
+                        cmd.Transaction = transaction;
+                        cmd.CommandText = @"UPDATE Siparisler SET 
+                            BirimFiyat = @f, 
+                            SiparisTarihi = @st, 
+                            GelisTarihi = @gt, 
+                            Durum = @d 
+                            WHERE Id = @id";
+                        
+                        cmd.Parameters.AddWithValue("@f", (double)fiyat);
+                        cmd.Parameters.AddWithValue("@st", sipTar);
+                        cmd.Parameters.AddWithValue("@gt", gelTar == "" ? DBNull.Value : gelTar);
+                        cmd.Parameters.AddWithValue("@d", durum);
+                        cmd.Parameters.AddWithValue("@id", id);
+                        cmd.ExecuteNonQuery();
+                    }
+                    transaction.Commit();
+                    MessageBox.Show("Değişiklikler başarıyla kaydedildi.", "Başarılı", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    Yukle(); // Kaydettikten sonra yenile
+                    RaporlariYukle();
+                }
+                catch (Exception ex)
+                {
+                    transaction.Rollback();
+                    MessageBox.Show("Kaydetme sırasında hata:\n" + ex.Message, "Hata");
+                }
             };
+
+            btnYeniParca.Click += (s, e) => { ParcaEkleDialog(plaka, marka, model); Yukle(); };
 
             btnSil.Click += (s, e) =>
             {
