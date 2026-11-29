@@ -16,7 +16,11 @@ namespace SurtasYedekParca
         [STAThread]
         static void Main()
         {
-            Application.CurrentCulture = new CultureInfo("tr-TR");
+            // KESİN ÇÖZÜM 1: Windows'un bölge ayarlarını yoksay, programı zorla İngilizce kültürüne (nokta ondalık) ayarla.
+            // Böylece virgül/nokta çakışmasından kaynaklı DataGridView hataları tamamen biter.
+            System.Threading.Thread.CurrentThread.CurrentCulture = new CultureInfo("en-US");
+            System.Threading.Thread.CurrentThread.CurrentUICulture = new CultureInfo("en-US");
+
             ApplicationConfiguration.Initialize();
             Application.Run(new Form1());
         }
@@ -357,11 +361,12 @@ namespace SurtasYedekParca
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
                 RowHeadersVisible = false, 
                 BackgroundColor = Color.White,
-                AutoGenerateColumns = false // KESİN ÇÖZÜM
+                AutoGenerateColumns = false
             };
 
             void Yukle()
             {
+                // KESİN ÇÖZÜM 2: Tabloyu güncellemeden önce bağlantıyı kopar ve seçimleri sıfırla
                 grid.DataSource = null;
                 grid.Rows.Clear();
                 grid.CurrentCell = null;
@@ -370,10 +375,9 @@ namespace SurtasYedekParca
                 con.Open();
                 var cmd = con.CreateCommand();
                 
-                // KESİN ÇÖZÜM: Veritabanından veri çekerken her şeyi metne (String) dönüştürüyoruz.
-                // Böylece DataGridView'ün resim mi sayı mı diye kafası karışmayacak.
+                // KESİN ÇÖZÜM 3: Sayıları ve tarihleri SQL'de doğrudan metne (String) çevir
                 cmd.CommandText = @"
-                    SELECT Id, ParcaNo, 
+                    SELECT CAST(Id AS TEXT) AS Id, ParcaNo, 
                            IFNULL(ParcaAdi, '') AS ParcaAdi, 
                            CAST(Adet AS TEXT) AS Adet, 
                            PRINTF('%.2f', BirimFiyat) AS BirimFiyat, 
@@ -387,7 +391,7 @@ namespace SurtasYedekParca
                 var dt = new DataTable();
                 using (var r = cmd.ExecuteReader()) dt.Load(r);
 
-                // Tüm sütunlar manuel olarak TextBox (metin) tipinde tanımlanıyor
+                // KESİN ÇÖZÜM 4: Tüm sütunları manuel olarak TextBox tanımla
                 grid.Columns.Clear();
                 grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Id", DataPropertyName = "Id", HeaderText = "No", Width = 50 });
                 grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaNo", DataPropertyName = "ParcaNo", HeaderText = "Parça No" });
@@ -604,7 +608,8 @@ namespace SurtasYedekParca
                         cmd.Parameters.AddWithValue("@pn", row.Cells["ParcaNo"].Value?.ToString() ?? "");
                         cmd.Parameters.AddWithValue("@pa", row.Cells["ParcaAdi"].Value?.ToString() ?? "");
                         
-                        decimal.TryParse(row.Cells["Fiyat"].Value?.ToString(), out decimal fiyat);
+                        // KÜLTÜR AYARI ÇÖZÜMÜ: Sayıları zorla ingilizce formata (nokta) çevirerek oku
+                        decimal.TryParse(row.Cells["Fiyat"].Value?.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal fiyat);
                         int.TryParse(row.Cells["Adet"].Value?.ToString(), out int adet);
                         if (adet == 0) adet = 1; 
 
