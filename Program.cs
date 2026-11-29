@@ -16,11 +16,6 @@ namespace SurtasYedekParca
         [STAThread]
         static void Main()
         {
-            // KESİN ÇÖZÜM 1: Windows'un bölge ayarlarını yoksay, programı zorla İngilizce kültürüne (nokta ondalık) ayarla.
-            // Böylece virgül/nokta çakışmasından kaynaklı DataGridView hataları tamamen biter.
-            System.Threading.Thread.CurrentThread.CurrentCulture = new CultureInfo("en-US");
-            System.Threading.Thread.CurrentThread.CurrentUICulture = new CultureInfo("en-US");
-
             ApplicationConfiguration.Initialize();
             Application.Run(new Form1());
         }
@@ -157,8 +152,17 @@ namespace SurtasYedekParca
                 RowHeadersVisible = false,
                 BackgroundColor = Color.White,
                 AlternatingRowsDefaultCellStyle = new DataGridViewCellStyle { BackColor = Color.FromArgb(245, 248, 252) },
-                RowTemplate = { Height = 35 }
+                RowTemplate = { Height = 35 },
+                AutoGenerateColumns = false // KENDİ KAFASINA SÜTUN EKLEMESİNİ ENGELLE
             };
+
+            // Sütunları manuel tanımla (Hepsi Text)
+            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Plaka", HeaderText = "Araç Plakası" });
+            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Marka", HeaderText = "Marka" });
+            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Model", HeaderText = "Model" });
+            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Danisman", HeaderText = "Danışman" });
+            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Departmanlar", HeaderText = "Departman" });
+            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "ToplamSiparis", HeaderText = "Toplam Sipariş" });
 
             gridAraclar.CellDoubleClick += (s, e) =>
             {
@@ -193,8 +197,12 @@ namespace SurtasYedekParca
             {
                 Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false,
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-                RowHeadersVisible = false, BackgroundColor = Color.White
+                RowHeadersVisible = false, BackgroundColor = Color.White,
+                AutoGenerateColumns = false
             };
+            gridRaporMarka.Columns.Add(new DataGridViewTextBoxColumn { Name = "Marka", HeaderText = "Araç Markası" });
+            gridRaporMarka.Columns.Add(new DataGridViewTextBoxColumn { Name = "AracSayisi", HeaderText = "Toplam Araç Sayısı" });
+            gridRaporMarka.Columns.Add(new DataGridViewTextBoxColumn { Name = "SiparisSayisi", HeaderText = "Toplam Sipariş (Parça)" });
 
             top1.Controls.Add(btnEx1);
             top1.Controls.Add(lblM);
@@ -212,8 +220,12 @@ namespace SurtasYedekParca
             {
                 Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false,
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-                RowHeadersVisible = false, BackgroundColor = Color.White
+                RowHeadersVisible = false, BackgroundColor = Color.White,
+                AutoGenerateColumns = false
             };
+            gridRaporTutar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Durum", HeaderText = "Sipariş Durumu" });
+            gridRaporTutar.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaAdedi", HeaderText = "Parça Adedi" });
+            gridRaporTutar.Columns.Add(new DataGridViewTextBoxColumn { Name = "ToplamTutar", HeaderText = "Toplam Tutar (TL)" });
 
             top2.Controls.Add(btnEx2);
             top2.Controls.Add(lblT);
@@ -240,27 +252,35 @@ namespace SurtasYedekParca
 
             var cmd1 = con.CreateCommand();
             cmd1.CommandText = @"
-                SELECT Marka AS [Araç Markası], 
-                       COUNT(DISTINCT Plaka) AS [Toplam Araç Sayısı],
-                       COUNT(Id) AS [Toplam Sipariş (Parça)]
+                SELECT Marka AS [Marka], 
+                       COUNT(DISTINCT Plaka) AS [AracSayisi],
+                       COUNT(Id) AS [SiparisSayisi]
                 FROM Siparisler 
                 GROUP BY Marka";
             var dt1 = new DataTable(); using (var r = cmd1.ExecuteReader()) dt1.Load(r);
-            gridRaporMarka.DataSource = dt1;
+            
+            gridRaporMarka.Rows.Clear();
+            foreach (DataRow row in dt1.Rows)
+            {
+                gridRaporMarka.Rows.Add(row["Marka"].ToString(), row["AracSayisi"].ToString(), row["SiparisSayisi"].ToString());
+            }
 
             var cmd2 = con.CreateCommand();
             cmd2.CommandText = @"
                 SELECT 
-                    CASE WHEN Durum = 'Geldi' THEN 'Gelen (Tamamlanan)' ELSE 'Bekleyen' END AS [Sipariş Durumu],
-                    COUNT(Id) AS [Parça Adedi],
-                    SUM(BirimFiyat * Adet) AS [Toplam Tutar (TL)]
+                    CASE WHEN Durum = 'Geldi' THEN 'Gelen (Tamamlanan)' ELSE 'Bekleyen' END AS [Durum],
+                    COUNT(Id) AS [ParcaAdedi],
+                    SUM(BirimFiyat * Adet) AS [ToplamTutar]
                 FROM Siparisler 
                 GROUP BY CASE WHEN Durum = 'Geldi' THEN 'Gelen (Tamamlanan)' ELSE 'Bekleyen' END";
             var dt2 = new DataTable(); using (var r = cmd2.ExecuteReader()) dt2.Load(r);
-            gridRaporTutar.DataSource = dt2;
 
-            if (gridRaporTutar.Columns.Contains("Toplam Tutar (TL)"))
-                gridRaporTutar.Columns["Toplam Tutar (TL)"]!.DefaultCellStyle.Format = "C2";
+            gridRaporTutar.Rows.Clear();
+            foreach (DataRow row in dt2.Rows)
+            {
+                string tutar = Convert.ToDecimal(row["ToplamTutar"]).ToString("N2") + " TL";
+                gridRaporTutar.Rows.Add(row["Durum"].ToString(), row["ParcaAdedi"].ToString(), tutar);
+            }
         }
 
         private void AraclariYukle(string arama = "")
@@ -287,17 +307,19 @@ namespace SurtasYedekParca
             var dt = new DataTable();
             using (var r = cmd.ExecuteReader()) dt.Load(r);
 
-            gridAraclar.AutoGenerateColumns = false;
-            gridAraclar.Columns.Clear();
-
-            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Plaka", DataPropertyName = "Plaka", HeaderText = "Araç Plakası" });
-            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Marka", DataPropertyName = "Marka", HeaderText = "Marka" });
-            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Model", DataPropertyName = "Model", HeaderText = "Model" });
-            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Danisman", DataPropertyName = "Danisman", HeaderText = "Danışman" });
-            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Departmanlar", DataPropertyName = "Departmanlar", HeaderText = "Departman" });
-            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "ToplamSiparis", DataPropertyName = "ToplamSiparis", HeaderText = "Toplam Sipariş" });
-
-            gridAraclar.DataSource = dt;
+            // KESİN ÇÖZÜM: Satırları döngüyle tek tek yazdırıyoruz, DataSource kullanmıyoruz.
+            gridAraclar.Rows.Clear();
+            foreach (DataRow row in dt.Rows)
+            {
+                gridAraclar.Rows.Add(
+                    row["Plaka"].ToString(),
+                    row["Marka"].ToString(),
+                    row["Model"].ToString(),
+                    row["Danisman"].ToString(),
+                    row["Departmanlar"].ToString(),
+                    row["ToplamSiparis"].ToString()
+                );
+            }
         }
 
         private void SiparisDetayForm(string plaka, string marka, string model)
@@ -364,20 +386,29 @@ namespace SurtasYedekParca
                 AutoGenerateColumns = false
             };
 
+            // Tüm sütunları metin olarak tanımlıyoruz
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Id", HeaderText = "No", Width = 50, Visible = false });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaNo", HeaderText = "Parça No" });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaAdi", HeaderText = "Parça Adı" });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Adet", HeaderText = "Adet" });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "BirimFiyat", HeaderText = "Birim Fiyat" });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Danisman", HeaderText = "Danışman" });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Departman", HeaderText = "Departman" });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Sevkiyat", HeaderText = "Sevkiyat" });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "SiparisTarihi", HeaderText = "Sipariş Tarihi" });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "GelisTarihi", HeaderText = "Geliş Tarihi" });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Durum", HeaderText = "Durum" });
+
             void Yukle()
             {
-                // KESİN ÇÖZÜM 2: Tabloyu güncellemeden önce bağlantıyı kopar ve seçimleri sıfırla
-                grid.DataSource = null;
                 grid.Rows.Clear();
-                grid.CurrentCell = null;
 
                 using var con = new SqliteConnection(ConnStr);
                 con.Open();
                 var cmd = con.CreateCommand();
                 
-                // KESİN ÇÖZÜM 3: Sayıları ve tarihleri SQL'de doğrudan metne (String) çevir
                 cmd.CommandText = @"
-                    SELECT CAST(Id AS TEXT) AS Id, ParcaNo, 
+                    SELECT Id, ParcaNo, 
                            IFNULL(ParcaAdi, '') AS ParcaAdi, 
                            CAST(Adet AS TEXT) AS Adet, 
                            PRINTF('%.2f', BirimFiyat) AS BirimFiyat, 
@@ -391,26 +422,25 @@ namespace SurtasYedekParca
                 var dt = new DataTable();
                 using (var r = cmd.ExecuteReader()) dt.Load(r);
 
-                // KESİN ÇÖZÜM 4: Tüm sütunları manuel olarak TextBox tanımla
-                grid.Columns.Clear();
-                grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Id", DataPropertyName = "Id", HeaderText = "No", Width = 50 });
-                grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaNo", DataPropertyName = "ParcaNo", HeaderText = "Parça No" });
-                grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaAdi", DataPropertyName = "ParcaAdi", HeaderText = "Parça Adı" });
-                grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Adet", DataPropertyName = "Adet", HeaderText = "Adet" });
-                grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "BirimFiyat", DataPropertyName = "BirimFiyat", HeaderText = "Birim Fiyat" });
-                grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Danisman", DataPropertyName = "Danisman", HeaderText = "Danışman" });
-                grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Departman", DataPropertyName = "Departman", HeaderText = "Departman" });
-                grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Sevkiyat", DataPropertyName = "Sevkiyat", HeaderText = "Sevkiyat" });
-                grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "SiparisTarihi", DataPropertyName = "SiparisTarihi", HeaderText = "Sipariş Tarihi" });
-                grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "GelisTarihi", DataPropertyName = "GelisTarihi", HeaderText = "Geliş Tarihi" });
-                grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Durum", DataPropertyName = "Durum", HeaderText = "Durum" });
-
-                grid.DataSource = dt;
-
-                foreach (DataGridViewRow row in grid.Rows)
+                // KESİN ÇÖZÜM: DataSource KULLANMIYORUZ. Verileri döngüyle hücrelere basıyoruz.
+                foreach (DataRow row in dt.Rows)
                 {
-                    var durum = row.Cells["Durum"].Value?.ToString();
-                    row.DefaultCellStyle.BackColor = durum == "Geldi" ? Color.FromArgb(220, 255, 220) : Color.White;
+                    int rowIndex = grid.Rows.Add(
+                        row["Id"].ToString(),
+                        row["ParcaNo"].ToString(),
+                        row["ParcaAdi"].ToString(),
+                        row["Adet"].ToString(),
+                        row["BirimFiyat"].ToString() + " TL",
+                        row["Danisman"].ToString(),
+                        row["Departman"].ToString(),
+                        row["Sevkiyat"].ToString(),
+                        row["SiparisTarihi"].ToString(),
+                        row["GelisTarihi"].ToString(),
+                        row["Durum"].ToString()
+                    );
+
+                    if (row["Durum"].ToString() == "Geldi")
+                        grid.Rows[rowIndex].DefaultCellStyle.BackColor = Color.FromArgb(220, 255, 220);
                 }
             }
             Yukle();
@@ -608,7 +638,6 @@ namespace SurtasYedekParca
                         cmd.Parameters.AddWithValue("@pn", row.Cells["ParcaNo"].Value?.ToString() ?? "");
                         cmd.Parameters.AddWithValue("@pa", row.Cells["ParcaAdi"].Value?.ToString() ?? "");
                         
-                        // KÜLTÜR AYARI ÇÖZÜMÜ: Sayıları zorla ingilizce formata (nokta) çevirerek oku
                         decimal.TryParse(row.Cells["Fiyat"].Value?.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal fiyat);
                         int.TryParse(row.Cells["Adet"].Value?.ToString(), out int adet);
                         if (adet == 0) adet = 1; 
@@ -715,7 +744,7 @@ namespace SurtasYedekParca
 
         private void ExcelAktar(DataGridView grid, string varsayilanDosyaAdi)
         {
-            if (grid.DataSource == null || grid.Rows.Count == 0)
+            if (grid.Rows.Count == 0)
             {
                 MessageBox.Show("Aktarılacak veri bulunamadı.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
