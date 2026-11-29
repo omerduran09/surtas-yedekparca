@@ -118,20 +118,28 @@ namespace SurtasYedekParca
             var filtre = new Panel { Dock = DockStyle.Top, Height = 55, Padding = new Padding(10) };
 
             var lblA = new Label { Text = "Araç / Plaka Ara:", Left = 10, Top = 15, AutoSize = true, Font = new Font("Segoe UI", 9, FontStyle.Bold) };
-            txtArama = new TextBox { Left = 120, Top = 12, Width = 250 };
+            txtArama = new TextBox { Left = 120, Top = 12, Width = 200 };
             txtArama.TextChanged += (s, e) => AraclariYukle(txtArama.Text);
-
-            var lblBilgi = new Label { Text = "💡 Siparişleri görmek için listedeki araca ÇİFT TIKLAYIN.", Left = 400, Top = 15, AutoSize = true, ForeColor = Color.DarkRed };
 
             var btnYeniArac = new Button
             {
-                Text = "➕ Yeni Araç ve Sipariş Ekle", Left = 700, Top = 8, Width = 220, Height = 35,
+                Text = "➕ Yeni Araç ve Sipariş Ekle", Left = 340, Top = 8, Width = 200, Height = 35,
                 BackColor = Color.FromArgb(30, 130, 60), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 9, FontStyle.Bold)
             };
             btnYeniArac.FlatAppearance.BorderSize = 0;
             btnYeniArac.Click += (s, e) => YeniAracSiparisDialog();
 
-            filtre.Controls.AddRange(new Control[] { lblA, txtArama, lblBilgi, btnYeniArac });
+            var lblBilgi = new Label { Text = "💡 Detaylar için araca ÇİFT TIKLAYIN.", Left = 560, Top = 16, AutoSize = true, ForeColor = Color.DarkRed };
+
+            var btnListeExcel = new Button
+            {
+                Text = "📥 Listeyi Excel'e Aktar", Left = 820, Top = 8, Width = 170, Height = 35,
+                BackColor = Color.FromArgb(60, 120, 60), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
+            };
+            btnListeExcel.FlatAppearance.BorderSize = 0;
+            btnListeExcel.Click += (s, e) => ExcelAktar(gridAraclar, "Arac_Listesi");
+
+            filtre.Controls.AddRange(new Control[] { lblA, txtArama, btnYeniArac, lblBilgi, btnListeExcel });
 
             gridAraclar = new DataGridView
             {
@@ -169,15 +177,32 @@ namespace SurtasYedekParca
         {
             var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal, SplitterDistance = 300 };
             
+            // 1. Rapor: Marka Bazlı
+            var pnl1 = new Panel { Dock = DockStyle.Fill };
+            var top1 = new Panel { Dock = DockStyle.Top, Height = 35 };
+            var lblM = new Label { Text = "🚘 Marka Bazlı Araç ve Sipariş Sayıları", Dock = DockStyle.Fill, Font = new Font("Segoe UI", 10, FontStyle.Bold), BackColor = Color.LightSteelBlue, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(5) };
+            var btnEx1 = new Button { Text = "📥 Excel'e Aktar", Dock = DockStyle.Right, Width = 120, BackColor = Color.FromArgb(60, 120, 60), ForeColor = Color.White, FlatStyle = FlatStyle.Flat };
+            btnEx1.FlatAppearance.BorderSize = 0;
+            
             gridRaporMarka = new DataGridView
             {
                 Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false,
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
                 RowHeadersVisible = false, BackgroundColor = Color.White
             };
-            var lblM = new Label { Text = "🚘 Marka Bazlı Araç ve Sipariş Sayıları", Dock = DockStyle.Top, Height = 30, Font = new Font("Segoe UI", 10, FontStyle.Bold), BackColor = Color.LightSteelBlue, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(5) };
-            split.Panel1.Controls.Add(gridRaporMarka);
-            split.Panel1.Controls.Add(lblM);
+
+            top1.Controls.Add(btnEx1);
+            top1.Controls.Add(lblM);
+            pnl1.Controls.Add(gridRaporMarka);
+            pnl1.Controls.Add(top1);
+            split.Panel1.Controls.Add(pnl1);
+
+            // 2. Rapor: Tutarlar
+            var pnl2 = new Panel { Dock = DockStyle.Fill };
+            var top2 = new Panel { Dock = DockStyle.Top, Height = 35 };
+            var lblT = new Label { Text = "💰 Bekleyen ve Gelen Siparişlerin Parça Tutarları", Dock = DockStyle.Fill, Font = new Font("Segoe UI", 10, FontStyle.Bold), BackColor = Color.LightGreen, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(5) };
+            var btnEx2 = new Button { Text = "📥 Excel'e Aktar", Dock = DockStyle.Right, Width = 120, BackColor = Color.FromArgb(60, 120, 60), ForeColor = Color.White, FlatStyle = FlatStyle.Flat };
+            btnEx2.FlatAppearance.BorderSize = 0;
 
             gridRaporTutar = new DataGridView
             {
@@ -185,12 +210,19 @@ namespace SurtasYedekParca
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
                 RowHeadersVisible = false, BackgroundColor = Color.White
             };
-            var lblT = new Label { Text = "💰 Bekleyen ve Gelen Siparişlerin Parça Tutarları", Dock = DockStyle.Top, Height = 30, Font = new Font("Segoe UI", 10, FontStyle.Bold), BackColor = Color.LightGreen, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(5) };
-            split.Panel2.Controls.Add(gridRaporTutar);
-            split.Panel2.Controls.Add(lblT);
+
+            top2.Controls.Add(btnEx2);
+            top2.Controls.Add(lblT);
+            pnl2.Controls.Add(gridRaporTutar);
+            pnl2.Controls.Add(top2);
+            split.Panel2.Controls.Add(pnl2);
 
             tab.Controls.Add(split);
             
+            // Excel Buton Tıklama Olayları
+            btnEx1.Click += (s, e) => ExcelAktar(gridRaporMarka, "Marka_Raporu");
+            btnEx2.Click += (s, e) => ExcelAktar(gridRaporTutar, "Tutar_Raporu");
+
             var timer = new System.Windows.Forms.Timer { Interval = 5000 };
             timer.Tick += (s, e) => RaporlariYukle();
             timer.Start();
@@ -259,7 +291,8 @@ namespace SurtasYedekParca
             gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Marka", DataPropertyName = "Marka", HeaderText = "Marka" });
             gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Model", DataPropertyName = "Model", HeaderText = "Model" });
             gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Danisman", DataPropertyName = "Danisman", HeaderText = "Danışman" });
-            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Departmanlar", DataPropertyName = "Departmanlar", HeaderText = "Departman(lar)" });
+            // İSTENEN ÖZELLİK: Departman(lar) -> Departman
+            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Departmanlar", DataPropertyName = "Departmanlar", HeaderText = "Departman" });
             gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "ToplamSiparis", DataPropertyName = "ToplamSiparis", HeaderText = "Toplam Sipariş" });
 
             gridAraclar.DataSource = dt;
@@ -308,7 +341,14 @@ namespace SurtasYedekParca
             };
             btnSil.FlatAppearance.BorderSize = 0;
 
-            panelButonlar.Controls.AddRange(new Control[] { btnYeniParca, btnGeldi, btnSil });
+            var btnDetayExcel = new Button
+            {
+                Text = "📥 Bu Listeyi Excel'e Aktar", Left = 580, Top = 8, Width = 200, Height = 32,
+                BackColor = Color.FromArgb(60, 120, 60), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
+            };
+            btnDetayExcel.FlatAppearance.BorderSize = 0;
+
+            panelButonlar.Controls.AddRange(new Control[] { btnYeniParca, btnGeldi, btnSil, btnDetayExcel });
 
             var grid = new DataGridView
             {
@@ -395,6 +435,8 @@ namespace SurtasYedekParca
                 Yukle(); RaporlariYukle();
             };
 
+            btnDetayExcel.Click += (s, e) => ExcelAktar(grid, $"Siparis_Listesi_{plaka.Replace(" ", "")}");
+
             f.Controls.Add(grid);
             f.Controls.Add(panelButonlar);
             f.Controls.Add(lblUst);
@@ -478,7 +520,6 @@ namespace SurtasYedekParca
             
             panelOrta.Controls.AddRange(new Control[] { lblParcaNo, txtParcaNo, lblParcaAdi, txtParcaAdi, lblAdet, numAdet, lblFiyat, numFiyat });
 
-            // HATA ÇÖZÜMÜ: DataGridView'in kendi başına veri tipi atamasını engelliyoruz ve hepsini TextBox yapıyoruz.
             var gridYeni = new DataGridView
             {
                 Dock = DockStyle.Fill, 
@@ -486,7 +527,7 @@ namespace SurtasYedekParca
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
                 RowHeadersVisible = false, 
                 BackgroundColor = Color.White,
-                AutoGenerateColumns = false // KENDİ BAŞINA SÜTUN OLUŞTURMASINI ENGELLE
+                AutoGenerateColumns = false 
             };
             
             gridYeni.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaNo", HeaderText = "Parça No" });
@@ -521,7 +562,6 @@ namespace SurtasYedekParca
             {
                 if (string.IsNullOrWhiteSpace(txtParcaNo.Text)) { MessageBox.Show("Parça No giriniz."); return; }
                 
-                // HATA ÇÖZÜMÜ: Değerleri metne çevirerek ekliyoruz ki hata vermesin
                 string adetStr = numAdet.Value.ToString();
                 string fiyatStr = numFiyat.Value.ToString("0.00"); 
                 
@@ -535,7 +575,6 @@ namespace SurtasYedekParca
                 if (string.IsNullOrWhiteSpace(txtPlaka.Text)) { MessageBox.Show("Plaka zorunludur."); return; }
                 if (gridYeni.Rows.Count == 0) { MessageBox.Show("En az bir parça eklemelisiniz."); return; }
 
-                // HATA ÇÖZÜMÜ: Tablodaki seçili hücreyi bırak, yoksa çakışma yapar
                 gridYeni.CurrentCell = null;
 
                 using var con = new SqliteConnection(ConnStr);
@@ -559,10 +598,9 @@ namespace SurtasYedekParca
                         cmd.Parameters.AddWithValue("@pn", row.Cells["ParcaNo"].Value?.ToString() ?? "");
                         cmd.Parameters.AddWithValue("@pa", row.Cells["ParcaAdi"].Value?.ToString() ?? "");
                         
-                        // Metin olarak girilen sayıları güvenli bir şekilde ondalığa ve tam sayıya çeviriyoruz
                         decimal.TryParse(row.Cells["Fiyat"].Value?.ToString(), out decimal fiyat);
                         int.TryParse(row.Cells["Adet"].Value?.ToString(), out int adet);
-                        if (adet == 0) adet = 1; // Adet 0 çıkarsa varsayılan 1 yap
+                        if (adet == 0) adet = 1; 
 
                         cmd.Parameters.AddWithValue("@a", adet);
                         cmd.Parameters.AddWithValue("@f", (double)fiyat);
@@ -662,6 +700,59 @@ namespace SurtasYedekParca
             };
 
             f.ShowDialog();
+        }
+
+        // YENİ ÖZELLİK: Excel'e Aktarma Fonksiyonu (CSV formatında)
+        private void ExcelAktar(DataGridView grid, string varsayilanDosyaAdi)
+        {
+            if (grid.DataSource == null || grid.Rows.Count == 0)
+            {
+                MessageBox.Show("Aktarılacak veri bulunamadı.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            using var sfd = new SaveFileDialog
+            {
+                Filter = "Excel CSV Dosyası|*.csv",
+                FileName = $"{varsayilanDosyaAdi}_{DateTime.Now:yyyyMMdd_HHmm}.csv",
+                Title = "Excel'e Aktar"
+            };
+
+            if (sfd.ShowDialog() != DialogResult.OK) return;
+
+            try
+            {
+                var sb = new StringBuilder();
+
+                // Başlıkları yaz (Gizli olan "Id" sütununu atla)
+                var visibleColumns = grid.Columns.Cast<DataGridViewColumn>().Where(c => c.Visible).ToList();
+                var basliklar = visibleColumns.Select(c => c.HeaderText);
+                sb.AppendLine(string.Join(";", basliklar));
+
+                // Satırları yaz
+                foreach (DataGridViewRow row in grid.Rows)
+                {
+                    var hucreler = new List<string>();
+                    foreach (var col in visibleColumns)
+                    {
+                        var val = row.Cells[col.Index].Value?.ToString() ?? "";
+                        // Eğer verinin içinde noktalı virgül varsa tırnak içine al (CSV standartı)
+                        if (val.Contains(";") || val.Contains("\"")) 
+                            val = "\"" + val.Replace("\"", "\"\"") + "\"";
+                        
+                        hucreler.Add(val);
+                    }
+                    sb.AppendLine(string.Join(";", hucreler));
+                }
+
+                // Türkçe karakterlerin Excel'de düzgün görünmesi için BOM ile UTF8 kaydediyoruz
+                File.WriteAllText(sfd.FileName, sb.ToString(), new UTF8Encoding(true));
+                MessageBox.Show($"Veriler başarıyla Excel'e aktarıldı:\n{sfd.FileName}", "Başarılı", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Dışa aktarma sırasında hata oluştu:\n" + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
     }
 }
