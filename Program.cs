@@ -23,8 +23,14 @@ namespace SurtasYedekParca
 
     public partial class Form1 : Form
     {
+        // ⚠️ DİKKAT: BURASI ÇOK ÖNEMLİ! 
+        // EĞER TEK BİLGİSAYAR KULLANACAKSANIZ AŞAĞIDAKİ SATIRI DEĞİŞTİRMEYİN.
+        // EĞER AĞ ÜZERİNDEN (ÇOK KULLANICILI) ÇALIŞACAKSANIZ BURAYI SUNUCU YOLUNA ÇEVİRİN:
+        // Örnek: private static readonly string DbPath = @"\\SUNUCU-BILGISAYAR\SurtaşVeri\surtas_veri.db";
+        
         private static readonly string DbPath = Path.Combine(Application.StartupPath, "surtas_veri.db");
-        private static string ConnStr => $"Data Source={DbPath}";
+        
+        private static string ConnStr => $"Data Source={DbPath};";
 
         private DataGridView gridAraclar;
         private TextBox txtArama;
@@ -42,6 +48,9 @@ namespace SurtasYedekParca
             WindowState = FormWindowState.Maximized;
             Font = new Font("Segoe UI", 9);
 
+            // Bağlantı havuzunu kapatıyoruz ki dosya ağda kilitlenmesin
+            SqliteConnection.ClearAllPools(); 
+
             VeritabaniOlustur();
             AnaEkranOlustur();
         }
@@ -58,8 +67,20 @@ namespace SurtasYedekParca
 
         private void VeritabaniOlustur()
         {
+            // Eğer ağ yolundaki klasör yoksa hata vermemesi için kontrol
+            string klasor = Path.GetDirectoryName(DbPath);
+            if (!string.IsNullOrEmpty(klasor) && !Directory.Exists(klasor))
+            {
+                try { Directory.CreateDirectory(klasor); } catch { }
+            }
+
             using var con = new SqliteConnection(ConnStr);
             con.Open();
+            // WAL modunu aktif et: Ağda aynı anda birden çok kişi okuma/yazma yapabilsin diye
+            var walCmd = con.CreateCommand();
+            walCmd.CommandText = "PRAGMA journal_mode=WAL;";
+            walCmd.ExecuteNonQuery();
+
             var cmd = con.CreateCommand();
             cmd.CommandText = @"
                 CREATE TABLE IF NOT EXISTS Siparisler(
@@ -218,7 +239,6 @@ namespace SurtasYedekParca
                 }
             };
 
-            // Açıklama sütununa çift tıklama özelliği İPTAL EDİLDİ. Sadece detaylara girer.
             gridAraclar.CellDoubleClick += (s, e) =>
             {
                 if (e.RowIndex >= 0)
@@ -233,7 +253,8 @@ namespace SurtasYedekParca
             tab.Controls.Add(gridAraclar);
             tab.Controls.Add(filtre);
 
-            var timer = new System.Windows.Forms.Timer { Interval = 15000 };
+            // Anlık güncelleme için süreyi 15 saniyeden 5 saniyeye düşürdük (Daha hızlı senkron)
+            var timer = new System.Windows.Forms.Timer { Interval = 5000 };
             timer.Tick += (s, e) => { AraclariYukle(txtArama.Text); RaporlariYukle(); };
             timer.Start();
         }
@@ -396,48 +417,68 @@ namespace SurtasYedekParca
         private void AraclariYukle(string arama = "")
         {
             if (gridAraclar == null) return;
-            using var con = new SqliteConnection(ConnStr);
-            con.Open();
-            var cmd = con.CreateCommand();
-            
-            cmd.CommandText = @"
-                SELECT Plaka, Marka, MAX(Model) AS Model, MAX(Danisman) AS Danisman, 
-                       GROUP_CONCAT(DISTINCT Departman) AS Departmanlar,
-                       COUNT(*) AS ToplamSiparis,
-                       MAX(Aciklama) AS Aciklama
-                FROM Siparisler 
-                WHERE 1=1";
-
-            if (!string.IsNullOrWhiteSpace(arama))
+            try
             {
-                cmd.CommandText += " AND (LOWER(Plaka) LIKE @q OR LOWER(Marka) LIKE @q OR LOWER(Model) LIKE @q OR LOWER(Danisman) LIKE @q)";
-                cmd.Parameters.AddWithValue("@q", "%" + arama.ToLower() + "%");
+                using var con = new SqliteConnection(ConnStr);
+                con.Open();
+                var cmd = con.CreateCommand();
+                
+                cmd.CommandText = @"
+                    SELECT Plaka, Marka, MAX(Model) AS Model, MAX(Danisman) AS Danisman, 
+                           GROUP_CONCAT(DISTINCT Departman) AS Departmanlar,
+                           COUNT(*) AS ToplamSiparis,
+                           MAX(Aciklama) AS Aciklama
+                    FROM Siparisler 
+                    WHERE 1=1";
+
+                if (!string.IsNullOrWhiteSpace(arama))
+                {
+                    cmd.CommandText += " AND (LOWER(Plaka) LIKE @q OR LOWER(Marka) LIKE @q OR LOWER(Model) LIKE @q OR LOWER(Danisman) LIKE @q)";
+                    cmd.Parameters.AddWithValue("@q", "%" + arama.ToLower() + "%");
+                }
+                cmd.CommandText += " GROUP BY Plaka, Marka ORDER BY Plaka";
+
+                var dt = new DataTable();
+                using (var r = cmd.ExecuteReader()) dt.Load(r);
+
+                // Tabloyu güncellerken seçili satırı hafızada tut
+                string seciliPlaka = gridAraclar.CurrentRow?.Cells["Plaka"].Value?.ToString();
+
+                gridAraclar.Rows.Clear();
+                int seciliIndex = -1;
+
+                foreach (DataRow row in dt.Rows)
+                {
+                    int rowIndex = gridAraclar.Rows.Add(
+                        row["Plaka"].ToString(),
+                        row["Marka"].ToString(),
+                        row["Model"].ToString(),
+                        row["Danisman"].ToString(),
+                        row["Departmanlar"].ToString(),
+                        row["ToplamSiparis"].ToString(),
+                        row["Aciklama"].ToString()
+                    );
+
+                    string marka = row["Marka"].ToString().ToUpper();
+                    if (marka == "OPEL")
+                        gridAraclar.Rows[rowIndex].DefaultCellStyle.BackColor = Color.Yellow;
+                    else if (marka == "PEUGEOT")
+                        gridAraclar.Rows[rowIndex].DefaultCellStyle.BackColor = Color.LightSkyBlue;
+                    else if (marka == "CITROEN")
+                        gridAraclar.Rows[rowIndex].DefaultCellStyle.BackColor = Color.LightCoral;
+
+                    if (row["Plaka"].ToString() == seciliPlaka) seciliIndex = rowIndex;
+                }
+
+                // Seçili satırı geri yükle
+                if (seciliIndex >= 0 && gridAraclar.Rows.Count > seciliIndex)
+                {
+                    gridAraclar.CurrentCell = gridAraclar.Rows[seciliIndex].Cells["Plaka"];
+                }
             }
-            cmd.CommandText += " GROUP BY Plaka, Marka ORDER BY Plaka";
-
-            var dt = new DataTable();
-            using (var r = cmd.ExecuteReader()) dt.Load(r);
-
-            gridAraclar.Rows.Clear();
-            foreach (DataRow row in dt.Rows)
+            catch (SqliteException ex)
             {
-                int rowIndex = gridAraclar.Rows.Add(
-                    row["Plaka"].ToString(),
-                    row["Marka"].ToString(),
-                    row["Model"].ToString(),
-                    row["Danisman"].ToString(),
-                    row["Departmanlar"].ToString(),
-                    row["ToplamSiparis"].ToString(),
-                    row["Aciklama"].ToString()
-                );
-
-                string marka = row["Marka"].ToString().ToUpper();
-                if (marka == "OPEL")
-                    gridAraclar.Rows[rowIndex].DefaultCellStyle.BackColor = Color.Yellow;
-                else if (marka == "PEUGEOT")
-                    gridAraclar.Rows[rowIndex].DefaultCellStyle.BackColor = Color.LightSkyBlue;
-                else if (marka == "CITROEN")
-                    gridAraclar.Rows[rowIndex].DefaultCellStyle.BackColor = Color.LightCoral;
+                // Ağda kilitlenme olursa program çökmesin, sessizce geçsin (bir sonraki timer'da tekrar dener)
             }
         }
 
@@ -640,6 +681,11 @@ namespace SurtasYedekParca
                 }
             }
             Yukle();
+
+            // Detay ekranı için de otomatik yenileme ekleyelim (Ağdan diğer kullanıcıların girdiklerini görsünler)
+            var timerDetay = new System.Windows.Forms.Timer { Interval = 5000 };
+            timerDetay.Tick += (s, e) => { Yukle(); };
+            timerDetay.Start();
 
             btnDegisiklikleriKaydet.Click += (s, e) =>
             {
