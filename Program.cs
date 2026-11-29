@@ -16,7 +16,6 @@ namespace SurtasYedekParca
         [STAThread]
         static void Main()
         {
-            // Türkçe kültür ayarlarını genel olarak kullan
             Application.CurrentCulture = new CultureInfo("tr-TR");
             ApplicationConfiguration.Initialize();
             Application.Run(new Form1());
@@ -358,25 +357,28 @@ namespace SurtasYedekParca
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
                 RowHeadersVisible = false, 
                 BackgroundColor = Color.White,
-                AutoGenerateColumns = false // KESİN ÇÖZÜM: Otomatik sütun oluşturmayı kapat
+                AutoGenerateColumns = false // KESİN ÇÖZÜM
             };
 
             void Yukle()
             {
-                // ÇAKIŞMA ÇÖZÜMÜ: Hücre seçimini bırak
-                grid.CurrentCell = null; 
+                grid.DataSource = null;
+                grid.Rows.Clear();
+                grid.CurrentCell = null;
 
                 using var con = new SqliteConnection(ConnStr);
                 con.Open();
                 var cmd = con.CreateCommand();
                 
-                // ÇÖZÜM: Sayıyı ve fiyatı doğrudan veritabanında metne çevirerek çekiyoruz.
-                // Böylece DataGridView'ün kafası karışmaz ve resim sanmaz.
+                // KESİN ÇÖZÜM: Veritabanından veri çekerken her şeyi metne (String) dönüştürüyoruz.
+                // Böylece DataGridView'ün resim mi sayı mı diye kafası karışmayacak.
                 cmd.CommandText = @"
-                    SELECT Id, ParcaNo, ParcaAdi, 
+                    SELECT Id, ParcaNo, 
+                           IFNULL(ParcaAdi, '') AS ParcaAdi, 
                            CAST(Adet AS TEXT) AS Adet, 
                            PRINTF('%.2f', BirimFiyat) AS BirimFiyat, 
-                           Danisman, Departman, Sevkiyat, 
+                           IFNULL(Danisman, '') AS Danisman, 
+                           Departman, Sevkiyat, 
                            SiparisTarihi, IFNULL(GelisTarihi, '-') AS GelisTarihi, Durum
                     FROM Siparisler 
                     WHERE Plaka = @p ORDER BY Id DESC";
@@ -385,8 +387,8 @@ namespace SurtasYedekParca
                 var dt = new DataTable();
                 using (var r = cmd.ExecuteReader()) dt.Load(r);
 
+                // Tüm sütunlar manuel olarak TextBox (metin) tipinde tanımlanıyor
                 grid.Columns.Clear();
-                // Tüm sütunlar TextBox olarak eklendi
                 grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Id", DataPropertyName = "Id", HeaderText = "No", Width = 50 });
                 grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaNo", DataPropertyName = "ParcaNo", HeaderText = "Parça No" });
                 grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaAdi", DataPropertyName = "ParcaAdi", HeaderText = "Parça Adı" });
