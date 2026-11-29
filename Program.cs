@@ -39,28 +39,28 @@ namespace SurtasYedekParca
         public SetupForm()
         {
             Text = "Surtaş Otomotiv - Sistem Kurulumu";
-            Width = 520; Height = 380;
+            Width = 480; Height = 360;
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false; MinimizeBox = false;
-            Font = new Font("Segoe UI", 10);
-            BackColor = Color.FromArgb(240, 244, 248);
+            Font = new Font("Segoe UI", 9);
+            BackColor = Color.FromArgb(245, 246, 250);
 
-            var pnlHeader = new Panel { Dock = DockStyle.Top, Height = 60, BackColor = Color.FromArgb(30, 60, 114) };
-            pnlHeader.Controls.Add(new Label { Text = "SİSTEM KURULUMU", ForeColor = Color.White, Font = new Font("Segoe UI", 14, FontStyle.Bold), Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter });
+            var pnlHeader = new Panel { Dock = DockStyle.Top, Height = 50, BackColor = Color.FromArgb(30, 60, 114) };
+            pnlHeader.Controls.Add(new Label { Text = "SİSTEM KURULUMU", ForeColor = Color.White, Font = new Font("Segoe UI", 12, FontStyle.Bold), Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter });
 
-            var lblSoru = new Label { Text = "Lütfen bu bilgisayarın rolünü seçin:", Left = 20, Top = 80, AutoSize = true, Font = new Font("Segoe UI", 10, FontStyle.Bold), ForeColor = Color.FromArgb(50, 50, 50) };
+            var lblSoru = new Label { Text = "Lütfen bu bilgisayarın rolünü seçin:", Left = 20, Top = 70, AutoSize = true, Font = new Font("Segoe UI", 10, FontStyle.Bold), ForeColor = Color.FromArgb(50, 50, 50) };
             
-            rbSunucu = new RadioButton { Text = "Bu Bilgisayar SUNUCU (Verileri Tutar)", Left = 30, Top = 115, AutoSize = true, Checked = true };
-            rbKullanici = new RadioButton { Text = "Bu Bilgisayar KULLANICI (Ağdan Bağlanır)", Left = 30, Top = 145, AutoSize = true };
+            rbSunucu = new RadioButton { Text = "Bu Bilgisayar SUNUCU (Verileri Tutar)", Left = 30, Top = 105, AutoSize = true, Checked = true };
+            rbKullanici = new RadioButton { Text = "Bu Bilgisayar KULLANICI (Ağdan Bağlanır)", Left = 30, Top = 135, AutoSize = true };
 
-            lblBilgi = new Label { Text = "Sunucu Bilgisayarın Adı veya IP Adresi:", Left = 30, Top = 185, AutoSize = true, Visible = false, Font = new Font("Segoe UI", 9, FontStyle.Bold) };
-            txtSunucuAdi = new TextBox { Left = 30, Top = 210, Width = 440, Visible = false, Text = "SUNUCU-PC", Font = new Font("Segoe UI", 10) };
-            lblOrnek = new Label { Text = "Örnek: 192.168.1.50 veya OFIS-PC", Left = 30, Top = 235, AutoSize = true, Visible = false, ForeColor = Color.Gray, Font = new Font("Segoe UI", 8, FontStyle.Italic) };
+            lblBilgi = new Label { Text = "Sunucu Bilgisayarın Adı veya IP Adresi:", Left = 30, Top = 175, AutoSize = true, Visible = false, Font = new Font("Segoe UI", 9, FontStyle.Bold) };
+            txtSunucuAdi = new TextBox { Left = 30, Top = 198, Width = 400, Visible = false, Text = "SUNUCU-PC", Font = new Font("Segoe UI", 10) };
+            lblOrnek = new Label { Text = "Örnek: 192.168.1.50 veya OFIS-PC", Left = 30, Top = 223, AutoSize = true, Visible = false, ForeColor = Color.Gray, Font = new Font("Segoe UI", 8, FontStyle.Italic) };
 
             btnTamam = new Button
             {
-                Text = "KURULUMU TAMAMLA", Left = 30, Top = 270, Width = 440, Height = 45,
+                Text = "KURULUMU TAMAMLA", Left = 30, Top = 260, Width = 400, Height = 40,
                 BackColor = Color.FromArgb(40, 167, 69), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 10, FontStyle.Bold), Cursor = Cursors.Hand
             };
             btnTamam.FlatAppearance.BorderSize = 0;
@@ -96,26 +96,27 @@ namespace SurtasYedekParca
     public partial class Form1 : Form
     {
         private DataGridView gridAraclar;
-        private DataGridView gridRaporMarka, gridRaporTutar, gridRaporPlaka;
         private TextBox txtArama, txtAracAciklama;
         private string ConnStr;
 
-        // Renk Paleti (Kurumsal)
-        private Color RenkPrimary = Color.FromArgb(30, 60, 114);    // Koyu Lacivert
-        private Color RenkBg = Color.FromArgb(240, 244, 248);       // Açık Gri
-        private Color RenkSuccess = Color.FromArgb(40, 167, 69);    // Yeşil
-        private Color RenkDanger = Color.FromArgb(220, 53, 69);     // Kırmızı
-        private Color RenkAccent = Color.FromArgb(0, 123, 255);     // Mavi
-        private Color RenkGray = Color.FromArgb(108, 117, 125);     // Gri
+        // Raporlama Kontrolleri
+        private DataGridView gridBekleyen, gridGelen;
+
+        private Color RenkPrimary = Color.FromArgb(30, 60, 114);
+        private Color RenkBg = Color.FromArgb(245, 246, 250);
+        private Color RenkSuccess = Color.FromArgb(40, 167, 69);
+        private Color RenkDanger = Color.FromArgb(220, 53, 69);
+        private Color RenkAccent = Color.FromArgb(0, 123, 255);
+        private Color RenkGray = Color.FromArgb(108, 117, 125);
 
         public Form1()
         {
             InitializeComponent();
             Text = "Surtaş Otomotiv - Yedek Parça Takip Sistemi";
-            Width = 1400; Height = 850;
+            Width = 1300; Height = 800;
             StartPosition = FormStartPosition.CenterScreen;
             WindowState = FormWindowState.Maximized;
-            Font = new Font("Segoe UI", 10);
+            Font = new Font("Segoe UI", 9);
             BackColor = RenkBg;
 
             string dbPath = AyarlariOku();
@@ -123,7 +124,7 @@ namespace SurtasYedekParca
             SqliteConnection.ClearAllPools(); 
 
             VeritabaniOlustur();
-            UstDuzeyArayuzOlustur();
+            ArayuzOlustur();
         }
 
         private string AyarlariOku()
@@ -153,7 +154,7 @@ namespace SurtasYedekParca
             SuspendLayout();
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1400, 850);
+            ClientSize = new Size(1300, 800);
             Name = "Form1";
             ResumeLayout(false);
         }
@@ -182,39 +183,17 @@ namespace SurtasYedekParca
             catch (Exception ex) { MessageBox.Show("Veritabanı bağlantı hatası!\n\n" + ex.Message, "Kritik Hata", MessageBoxButtons.OK, MessageBoxIcon.Error); }
         }
 
-        private void UstDuzeyArayuzOlustur()
+        private void ArayuzOlustur()
         {
-            // 1. ÜST BAŞLIK (Header) ve LOGO
-            var pnlHeader = new Panel { Dock = DockStyle.Top, Height = 80, BackColor = RenkPrimary };
-            
-            // LOGO EKLENTİSİ
-            var picLogo = new PictureBox
-            {
-                Dock = DockStyle.Left,
-                Width = 200,
-                SizeMode = PictureBoxSizeMode.Zoom,
-                BackColor = Color.Transparent,
-                Padding = new Padding(10)
-            };
-            // Eğer klasörde logo.png varsa yükle
-            if (File.Exists("logo.png"))
-            {
-                picLogo.Image = Image.FromFile("logo.png");
-            }
-
-            var lblFirma = new Label { Text = "SURTAŞ OTOMOTİV", ForeColor = Color.White, Font = new Font("Segoe UI", 18, FontStyle.Bold), Dock = DockStyle.Left, Width = 250, TextAlign = ContentAlignment.MiddleLeft };
-            var lblAltBaslik = new Label { Text = "Yedek Parça Sipariş ve Takip Sistemi", ForeColor = Color.FromArgb(200, 210, 230), Font = new Font("Segoe UI", 10), Dock = DockStyle.Left, Width = 350, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(0, 30, 0, 0) };
-            
-            var lblTarih = new Label { Text = DateTime.Now.ToString("dd MMMM yyyy, dddd"), ForeColor = Color.White, Font = new Font("Segoe UI", 10), Dock = DockStyle.Right, Width = 300, TextAlign = ContentAlignment.MiddleRight, Padding = new Padding(0, 0, 30, 0) };
-            
-            // Ters sırayla eklenir ki Dock düzgün çalışsın
-            pnlHeader.Controls.Add(lblTarih);
-            pnlHeader.Controls.Add(lblAltBaslik);
-            pnlHeader.Controls.Add(lblFirma);
-            pnlHeader.Controls.Add(picLogo);
+            // 1. ÜST BAŞLIK
+            var pnlHeader = new Panel { Dock = DockStyle.Top, Height = 60, BackColor = RenkPrimary };
+            var lblFirma = new Label { Text = "SURTAŞ OTOMOTİV", ForeColor = Color.White, Font = new Font("Segoe UI", 16, FontStyle.Bold), Dock = DockStyle.Left, Width = 300, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(20, 0, 0, 0) };
+            var lblAltBaslik = new Label { Text = "Yedek Parça Sipariş ve Takip Sistemi", ForeColor = Color.FromArgb(200, 210, 230), Font = new Font("Segoe UI", 9), Dock = DockStyle.Left, Width = 350, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(0, 20, 0, 0) };
+            var lblTarih = new Label { Text = DateTime.Now.ToString("dd MMMM yyyy, dddd"), ForeColor = Color.White, Font = new Font("Segoe UI", 9), Dock = DockStyle.Right, Width = 250, TextAlign = ContentAlignment.MiddleRight, Padding = new Padding(0, 0, 20, 0) };
+            pnlHeader.Controls.AddRange(new Control[] { lblTarih, lblAltBaslik, lblFirma });
 
             // 2. ORTA ALAN (Sekmeler)
-            var tabMain = new TabControl { Dock = DockStyle.Fill, Font = new Font("Segoe UI", 11, FontStyle.Bold), Padding = new Point(20, 8) };
+            var tabMain = new TabControl { Dock = DockStyle.Fill, Font = new Font("Segoe UI", 10, FontStyle.Bold), Padding = new Point(15, 6) };
             
             var tabSiparis = new TabPage("  🚗  Araçlar ve Siparişler  ");
             tabSiparis.BackColor = RenkBg;
@@ -228,9 +207,9 @@ namespace SurtasYedekParca
             tabMain.TabPages.Add(tabRapor);
 
             // 3. ALT İMZA
-            var pnlBottom = new Panel { Dock = DockStyle.Bottom, Height = 30, BackColor = Color.White };
+            var pnlBottom = new Panel { Dock = DockStyle.Bottom, Height = 25, BackColor = Color.White };
             pnlBottom.Paint += (s, e) => ControlPaint.DrawBorder(e.Graphics, pnlBottom.ClientRectangle, Color.LightGray, 0, ButtonBorderStyle.None, Color.LightGray, 1, ButtonBorderStyle.Solid, Color.LightGray, 0, ButtonBorderStyle.None, Color.LightGray, 0, ButtonBorderStyle.None);
-            var lblImza = new Label { Text = "Bu Program Ömer Faruk DURAN tarafından yapılmıştır", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.Gray, Font = new Font("Segoe UI", 9, FontStyle.Bold) };
+            var lblImza = new Label { Text = "Bu Program Ömer Faruk DURAN tarafından yapılmıştır", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.Gray, Font = new Font("Segoe UI", 8, FontStyle.Bold) };
             pnlBottom.Controls.Add(lblImza);
 
             Controls.Add(tabMain);
@@ -242,27 +221,26 @@ namespace SurtasYedekParca
 
         private void SiparisSekmeOlustur(TabPage tab)
         {
-            // ÜST KART (Arama ve Butonlar)
-            var pnlUstKart = new Panel { Dock = DockStyle.Top, Height = 110, BackColor = Color.White, Padding = new Padding(15), Margin = new Padding(0,0,0,10) };
-            pnlUstKart.Paint += (s, e) => ControlPaint.DrawBorder(e.Graphics, pnlUstKart.ClientRectangle, Color.FromArgb(220, 220, 220), ButtonBorderStyle.Solid);
+            // ÜST KART
+            var pnlUstKart = new Panel { Dock = DockStyle.Top, Height = 100, BackColor = Color.White, Padding = new Padding(10) };
+            pnlUstKart.Paint += (s, e) => ControlPaint.DrawBorder(e.Graphics, pnlUstKart.ClientRectangle, Color.LightGray, ButtonBorderStyle.Solid);
 
-            var lblArama = new Label { Text = "Araç / Plaka Ara:", Left = 20, Top = 15, AutoSize = true, Font = new Font("Segoe UI", 9, FontStyle.Bold), ForeColor = RenkGray };
-            txtArama = new TextBox { Left = 20, Top = 38, Width = 250, Font = new Font("Segoe UI", 11), BorderStyle = BorderStyle.FixedSingle };
+            var lblArama = new Label { Text = "Araç / Plaka Ara:", Left = 15, Top = 12, AutoSize = true, Font = new Font("Segoe UI", 9, FontStyle.Bold), ForeColor = RenkGray };
+            txtArama = new TextBox { Left = 15, Top = 32, Width = 220, Font = new Font("Segoe UI", 10), BorderStyle = BorderStyle.FixedSingle };
             txtArama.TextChanged += (s, e) => AraclariYukle(txtArama.Text);
 
-            var btnYeniArac = ModernButon("➕ Yeni Araç / Sipariş", 290, 36, 180, RenkSuccess);
+            var btnYeniArac = ModernButon("➕ Yeni Kayıt", 250, 31, 120, RenkSuccess);
             btnYeniArac.Click += (s, e) => YeniAracSiparisDialog();
 
-            var btnAracSil = ModernButon("🗑️ Aracı Sil", 480, 36, 120, RenkDanger);
+            var btnAracSil = ModernButon("🗑️ Aracı Sil", 380, 31, 100, RenkDanger);
             btnAracSil.Click += (s, e) => AracSil();
 
-            var btnListeExcel = ModernButon("📥 Excel'e Aktar", 610, 36, 140, RenkGray);
+            var btnListeExcel = ModernButon("📥 Excel", 490, 31, 80, RenkGray);
             btnListeExcel.Click += (s, e) => ExcelAktar(gridAraclar, "Arac_Listesi");
 
-            // Açıklama Kısmı
-            var lblAciklama = new Label { Text = "Seçili Araç Açıklaması:", Left = 20, Top = 70, AutoSize = true, Font = new Font("Segoe UI", 9, FontStyle.Bold), ForeColor = RenkGray };
-            txtAracAciklama = new TextBox { Left = 170, Top = 68, Width = 420, Font = new Font("Segoe UI", 10), BorderStyle = BorderStyle.FixedSingle };
-            var btnAciklamaKaydet = ModernButon("💾 Açıklamayı Kaydet", 600, 66, 150, RenkAccent);
+            var lblAciklama = new Label { Text = "Araç Açıklaması:", Left = 15, Top = 63, AutoSize = true, Font = new Font("Segoe UI", 9, FontStyle.Bold), ForeColor = RenkGray };
+            txtAracAciklama = new TextBox { Left = 130, Top = 60, Width = 320, Font = new Font("Segoe UI", 10), BorderStyle = BorderStyle.FixedSingle };
+            var btnAciklamaKaydet = ModernButon("💾 Kaydet", 460, 59, 100, RenkAccent);
             
             btnAciklamaKaydet.Click += (s, e) =>
             {
@@ -278,7 +256,7 @@ namespace SurtasYedekParca
 
             // ALT TABLO KARTI
             var pnlGridContainer = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(1) };
-            pnlGridContainer.Paint += (s, e) => ControlPaint.DrawBorder(e.Graphics, pnlGridContainer.ClientRectangle, Color.FromArgb(220, 220, 220), ButtonBorderStyle.Solid);
+            pnlGridContainer.Paint += (s, e) => ControlPaint.DrawBorder(e.Graphics, pnlGridContainer.ClientRectangle, Color.LightGray, ButtonBorderStyle.Solid);
 
             gridAraclar = new DataGridView
             {
@@ -287,22 +265,22 @@ namespace SurtasYedekParca
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
                 RowHeadersVisible = false, BackgroundColor = Color.White,
                 BorderStyle = BorderStyle.None, CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
-                RowTemplate = { Height = 40 }, GridColor = Color.FromArgb(230, 230, 230),
+                RowTemplate = { Height = 32 }, GridColor = Color.FromArgb(230, 230, 230),
                 AutoGenerateColumns = false, EnableHeadersVisualStyles = false
             };
 
             gridAraclar.ColumnHeadersDefaultCellStyle.BackColor = RenkPrimary;
             gridAraclar.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
-            gridAraclar.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 10, FontStyle.Bold);
-            gridAraclar.ColumnHeadersHeight = 45;
+            gridAraclar.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9, FontStyle.Bold);
+            gridAraclar.ColumnHeadersHeight = 35;
 
-            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Plaka", HeaderText = "Araç Plakası", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
-            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Marka", HeaderText = "Marka", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
-            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Model", HeaderText = "Model", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
-            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Danisman", HeaderText = "Danışman", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
-            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Departmanlar", HeaderText = "Departman", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
-            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "ToplamSiparis", HeaderText = "Toplam Sipariş", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
-            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Aciklama", HeaderText = "Açıklama", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
+            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Plaka", HeaderText = "Araç Plakası" });
+            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Marka", HeaderText = "Marka" });
+            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Model", HeaderText = "Model" });
+            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Danisman", HeaderText = "Danışman" });
+            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Departmanlar", HeaderText = "Departman" });
+            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "ToplamSiparis", HeaderText = "Sipariş Sayısı" });
+            gridAraclar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Aciklama", HeaderText = "Açıklama" });
 
             gridAraclar.SelectionChanged += (s, e) => { if (gridAraclar.CurrentRow != null) txtAracAciklama.Text = gridAraclar.CurrentRow.Cells["Aciklama"].Value?.ToString() ?? ""; };
             gridAraclar.CellDoubleClick += (s, e) => {
@@ -314,9 +292,8 @@ namespace SurtasYedekParca
 
             pnlGridContainer.Controls.Add(gridAraclar);
 
-            // Layout Düzenlemesi
-            var tlp = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2, ColumnCount = 1, Padding = new Padding(15) };
-            tlp.RowStyles.Add(new RowStyle(SizeType.Absolute, 120));
+            var tlp = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2, ColumnCount = 1, Padding = new Padding(10) };
+            tlp.RowStyles.Add(new RowStyle(SizeType.Absolute, 110));
             tlp.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             tlp.Controls.Add(pnlUstKart, 0, 0);
             tlp.Controls.Add(pnlGridContainer, 0, 1);
@@ -328,86 +305,59 @@ namespace SurtasYedekParca
             timer.Start();
         }
 
+        // ================= YENİDEN TASARLANAN RAPORLAMA SEKMESİ =================
         private void RaporSekmeOlustur(TabPage tab)
         {
-            var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal, SplitterWidth = 15, BackColor = RenkBg };
+            var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Vertical, SplitterWidth = 10, BackColor = RenkBg };
             
-            var tlp1 = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2, ColumnCount = 1, Padding = new Padding(15) };
-            tlp1.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
-            tlp1.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-
-            var pnl1Head = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
-            var lblM = new Label { Text = "🚘 MARKA BAZLI ARAÇ VE SİPARİŞ SAYILARI", Dock = DockStyle.Fill, Font = new Font("Segoe UI", 10, FontStyle.Bold), ForeColor = RenkPrimary, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(10,0,0,0) };
-            var btnEx1 = ModernButon("📥 Excel", 0, 8, 100, RenkGray); btnEx1.Dock = DockStyle.Right;
-            pnl1Head.Controls.Add(btnEx1); pnl1Head.Controls.Add(lblM);
-
-            var pnl1Grid = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(1) };
-            pnl1Grid.Paint += (s, e) => ControlPaint.DrawBorder(e.Graphics, pnl1Grid.ClientRectangle, Color.FromArgb(220, 220, 220), ButtonBorderStyle.Solid);
-
-            gridRaporMarka = CreateModernGrid();
-            gridRaporMarka.Columns.Add(new DataGridViewTextBoxColumn { Name = "Marka", HeaderText = "Araç Markası" });
-            gridRaporMarka.Columns.Add(new DataGridViewTextBoxColumn { Name = "AracSayisi", HeaderText = "Toplam Araç" });
-            gridRaporMarka.Columns.Add(new DataGridViewTextBoxColumn { Name = "SiparisSayisi", HeaderText = "Toplam Parça" });
-            pnl1Grid.Controls.Add(gridRaporMarka);
-
-            tlp1.Controls.Add(pnl1Head, 0, 0);
-            tlp1.Controls.Add(pnl1Grid, 0, 1);
-            split.Panel1.Controls.Add(tlp1);
-
-            var splitAlt = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal, SplitterWidth = 15, BackColor = RenkBg };
-            split.Panel2.Controls.Add(splitAlt);
-
-            // PLAKA BAZLI RAPOR
-            var tlp2 = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2, ColumnCount = 1, Padding = new Padding(15, 0, 15, 15) };
-            tlp2.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
-            tlp2.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-
-            var pnlPHead = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
-            var lblP = new Label { Text = "🚙 PLAKA BAZLI PARÇA TUTARLARI", Dock = DockStyle.Fill, Font = new Font("Segoe UI", 10, FontStyle.Bold), ForeColor = RenkPrimary, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(10,0,0,0) };
-            var btnExP = ModernButon("📥 Excel", 0, 8, 100, RenkGray); btnExP.Dock = DockStyle.Right;
-            pnlPHead.Controls.Add(btnExP); pnlPHead.Controls.Add(lblP);
-
-            var pnlPGrid = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(1) };
-            pnlPGrid.Paint += (s, e) => ControlPaint.DrawBorder(e.Graphics, pnlPGrid.ClientRectangle, Color.FromArgb(220, 220, 220), ButtonBorderStyle.Solid);
-            gridRaporPlaka = CreateModernGrid();
-            gridRaporPlaka.Columns.Add(new DataGridViewTextBoxColumn { Name = "Plaka", HeaderText = "Araç Plakası" });
-            gridRaporPlaka.Columns.Add(new DataGridViewTextBoxColumn { Name = "BekleyenAdet", HeaderText = "Bekleyen Adet" });
-            gridRaporPlaka.Columns.Add(new DataGridViewTextBoxColumn { Name = "BekleyenTutar", HeaderText = "Bekleyen Tutar" });
-            gridRaporPlaka.Columns.Add(new DataGridViewTextBoxColumn { Name = "GelenAdet", HeaderText = "Gelen Adet" });
-            gridRaporPlaka.Columns.Add(new DataGridViewTextBoxColumn { Name = "GelenTutar", HeaderText = "Gelen Tutar" });
-            pnlPGrid.Controls.Add(gridRaporPlaka);
-
-            tlp2.Controls.Add(pnlPHead, 0, 0);
-            tlp2.Controls.Add(pnlPGrid, 0, 1);
-            splitAlt.Panel1.Controls.Add(tlp2);
-
-            // GENEL TUTAR RAPORU
-            var tlp3 = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2, ColumnCount = 1, Padding = new Padding(15, 0, 15, 15) };
-            tlp3.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
-            tlp3.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-
-            var pnlTHead = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
-            var lblT = new Label { Text = "💰 GENEL DURUM TUTARLARI", Dock = DockStyle.Fill, Font = new Font("Segoe UI", 10, FontStyle.Bold), ForeColor = RenkPrimary, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(10,0,0,0) };
-            var btnExT = ModernButon("📥 Excel", 0, 8, 100, RenkGray); btnExT.Dock = DockStyle.Right;
-            pnlTHead.Controls.Add(btnExT); pnlTHead.Controls.Add(lblT);
-
-            var pnlTGrid = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(1) };
-            pnlTGrid.Paint += (s, e) => ControlPaint.DrawBorder(e.Graphics, pnlTGrid.ClientRectangle, Color.FromArgb(220, 220, 220), ButtonBorderStyle.Solid);
-            gridRaporTutar = CreateModernGrid();
-            gridRaporTutar.Columns.Add(new DataGridViewTextBoxColumn { Name = "Durum", HeaderText = "Durum" });
-            gridRaporTutar.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaAdedi", HeaderText = "Parça Adedi" });
-            gridRaporTutar.Columns.Add(new DataGridViewTextBoxColumn { Name = "ToplamTutar", HeaderText = "Toplam Tutar (TL)" });
-            pnlTGrid.Controls.Add(gridRaporTutar);
-
-            tlp3.Controls.Add(pnlTHead, 0, 0);
-            tlp3.Controls.Add(pnlTGrid, 0, 1);
-            splitAlt.Panel2.Controls.Add(tlp3);
-
-            tab.Controls.Add(split);
+            // SOL TARAF: BEKLEYEN PARÇALAR
+            var pnlBekleyen = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(1) };
+            pnlBekleyen.Paint += (s, e) => ControlPaint.DrawBorder(e.Graphics, pnlBekleyen.ClientRectangle, Color.LightGray, ButtonBorderStyle.Solid);
             
-            btnEx1.Click += (s, e) => ExcelAktar(gridRaporMarka, "Marka_Raporu");
-            btnExT.Click += (s, e) => ExcelAktar(gridRaporTutar, "Genel_Tutar_Raporu");
-            btnExP.Click += (s, e) => ExcelAktar(gridRaporPlaka, "Plaka_Bazli_Tutar_Raporu");
+            var topBekleyen = new Panel { Dock = DockStyle.Top, Height = 40, BackColor = Color.FromArgb(255, 243, 205) };
+            var lblBekleyen = new Label { Text = "⏳ BEKLEYEN PARÇALAR (Hangi Araçlar?)", Dock = DockStyle.Fill, Font = new Font("Segoe UI", 9, FontStyle.Bold), ForeColor = Color.DarkOrange, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(10,0,0,0) };
+            var btnExBekleyen = ModernButon("📥 Excel", 0, 5, 80, RenkGray); btnExBekleyen.Dock = DockStyle.Right;
+            topBekleyen.Controls.Add(btnExBekleyen); topBekleyen.Controls.Add(lblBekleyen);
+
+            gridBekleyen = CreateModernGrid();
+            gridBekleyen.Columns.Add(new DataGridViewTextBoxColumn { Name = "Plaka", HeaderText = "Araç Plakası" });
+            gridBekleyen.Columns.Add(new DataGridViewTextBoxColumn { Name = "Marka", HeaderText = "Marka" });
+            gridBekleyen.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaNo", HeaderText = "Parça No" });
+            gridBekleyen.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaAdi", HeaderText = "Parça Adı" });
+            gridBekleyen.Columns.Add(new DataGridViewTextBoxColumn { Name = "Adet", HeaderText = "Adet" });
+            gridBekleyen.Columns.Add(new DataGridViewTextBoxColumn { Name = "Tarih", HeaderText = "Sipariş Tarihi" });
+
+            pnlBekleyen.Controls.Add(gridBekleyen);
+            pnlBekleyen.Controls.Add(topBekleyen);
+            split.Panel1.Controls.Add(pnlBekleyen);
+
+            // SAĞ TARAF: GELEN PARÇALAR
+            var pnlGelen = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(1) };
+            pnlGelen.Paint += (s, e) => ControlPaint.DrawBorder(e.Graphics, pnlGelen.ClientRectangle, Color.LightGray, ButtonBorderStyle.Solid);
+            
+            var topGelen = new Panel { Dock = DockStyle.Top, Height = 40, BackColor = Color.FromArgb(212, 237, 218) };
+            var lblGelen = new Label { Text = "✅ GELEN PARÇALAR (Hangi Araçlar?)", Dock = DockStyle.Fill, Font = new Font("Segoe UI", 9, FontStyle.Bold), ForeColor = Color.DarkGreen, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(10,0,0,0) };
+            var btnExGelen = ModernButon("📥 Excel", 0, 5, 80, RenkGray); btnExGelen.Dock = DockStyle.Right;
+            topGelen.Controls.Add(btnExGelen); topGelen.Controls.Add(lblGelen);
+
+            gridGelen = CreateModernGrid();
+            gridGelen.Columns.Add(new DataGridViewTextBoxColumn { Name = "Plaka", HeaderText = "Araç Plakası" });
+            gridGelen.Columns.Add(new DataGridViewTextBoxColumn { Name = "Marka", HeaderText = "Marka" });
+            gridGelen.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaNo", HeaderText = "Parça No" });
+            gridGelen.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaAdi", HeaderText = "Parça Adı" });
+            gridGelen.Columns.Add(new DataGridViewTextBoxColumn { Name = "Adet", HeaderText = "Adet" });
+            gridGelen.Columns.Add(new DataGridViewTextBoxColumn { Name = "Tarih", HeaderText = "Geliş Tarihi" });
+
+            pnlGelen.Controls.Add(gridGelen);
+            pnlGelen.Controls.Add(topGelen);
+            split.Panel2.Controls.Add(pnlGelen);
+
+            var tlpRapor = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 1, ColumnCount = 1, Padding = new Padding(10) };
+            tlpRapor.Controls.Add(split);
+            tab.Controls.Add(tlpRapor);
+            
+            btnExBekleyen.Click += (s, e) => ExcelAktar(gridBekleyen, "Bekleyen_Parcalar");
+            btnExGelen.Click += (s, e) => ExcelAktar(gridGelen, "Gelen_Parcalar");
 
             var timer = new System.Windows.Forms.Timer { Interval = 5000 };
             timer.Tick += (s, e) => RaporlariYukle();
@@ -422,13 +372,13 @@ namespace SurtasYedekParca
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
                 RowHeadersVisible = false, BackgroundColor = Color.White,
                 BorderStyle = BorderStyle.None, CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
-                RowTemplate = { Height = 35 }, GridColor = Color.FromArgb(230, 230, 230),
+                RowTemplate = { Height = 30 }, GridColor = Color.FromArgb(230, 230, 230),
                 EnableHeadersVisualStyles = false
             };
             grid.ColumnHeadersDefaultCellStyle.BackColor = RenkPrimary;
             grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
             grid.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9, FontStyle.Bold);
-            grid.ColumnHeadersHeight = 35;
+            grid.ColumnHeadersHeight = 32;
             return grid;
         }
 
@@ -436,7 +386,7 @@ namespace SurtasYedekParca
         {
             var btn = new Button
             {
-                Text = text, Left = left, Top = top, Width = width, Height = 34,
+                Text = text, Left = left, Top = top, Width = width, Height = 30,
                 BackColor = bgColor, ForeColor = Color.White, FlatStyle = FlatStyle.Flat,
                 Font = new Font("Segoe UI", 9, FontStyle.Bold), Cursor = Cursors.Hand
             };
@@ -446,22 +396,26 @@ namespace SurtasYedekParca
 
         private void RaporlariYukle()
         {
-            if (gridRaporMarka == null || gridRaporTutar == null || gridRaporPlaka == null) return;
+            if (gridBekleyen == null || gridGelen == null) return;
             try
             {
                 using var con = new SqliteConnection(ConnStr); con.Open();
-                var cmd1 = con.CreateCommand(); cmd1.CommandText = "SELECT Marka, COUNT(DISTINCT Plaka), COUNT(Id) FROM Siparisler GROUP BY Marka";
-                var dt1 = new DataTable(); using (var r = cmd1.ExecuteReader()) dt1.Load(r);
-                gridRaporMarka.Rows.Clear(); foreach (DataRow row in dt1.Rows) gridRaporMarka.Rows.Add(row[0], row[1], row[2]);
+                
+                // Bekleyen Parçalar
+                var cmdB = con.CreateCommand(); 
+                cmdB.CommandText = "SELECT Plaka, Marka, ParcaNo, ParcaAdi, Adet, SiparisTarihi FROM Siparisler WHERE Durum != 'Geldi' ORDER BY Plaka, SiparisTarihi";
+                var dtB = new DataTable(); using (var r = cmdB.ExecuteReader()) dtB.Load(r);
+                gridBekleyen.Rows.Clear(); 
+                foreach (DataRow row in dtB.Rows) 
+                    gridBekleyen.Rows.Add(row[0], row[1], row[2], row[3], row[4], row[5]);
 
-                var cmdP = con.CreateCommand(); cmdP.CommandText = "SELECT Plaka, SUM(CASE WHEN Durum != 'Geldi' THEN Adet ELSE 0 END), SUM(CASE WHEN Durum != 'Geldi' THEN (BirimFiyat * Adet) ELSE 0 END), SUM(CASE WHEN Durum = 'Geldi' THEN Adet ELSE 0 END), SUM(CASE WHEN Durum = 'Geldi' THEN (BirimFiyat * Adet) ELSE 0 END) FROM Siparisler GROUP BY Plaka ORDER BY Plaka";
-                var dtP = new DataTable(); using (var r = cmdP.ExecuteReader()) dtP.Load(r);
-                gridRaporPlaka.Rows.Clear();
-                foreach (DataRow row in dtP.Rows) gridRaporPlaka.Rows.Add(row[0], row[1], Convert.ToDecimal(row[2]).ToString("N2") + " TL", row[3], Convert.ToDecimal(row[4]).ToString("N2") + " TL");
-
-                var cmd2 = con.CreateCommand(); cmd2.CommandText = "SELECT CASE WHEN Durum = 'Geldi' THEN 'Gelen (Tamamlanan)' ELSE 'Bekleyen' END, COUNT(Id), SUM(BirimFiyat * Adet) FROM Siparisler GROUP BY CASE WHEN Durum = 'Geldi' THEN 'Gelen (Tamamlanan)' ELSE 'Bekleyen' END";
-                var dt2 = new DataTable(); using (var r = cmd2.ExecuteReader()) dt2.Load(r);
-                gridRaporTutar.Rows.Clear(); foreach (DataRow row in dt2.Rows) gridRaporTutar.Rows.Add(row[0], row[1], Convert.ToDecimal(row[2]).ToString("N2") + " TL");
+                // Gelen Parçalar
+                var cmdG = con.CreateCommand(); 
+                cmdG.CommandText = "SELECT Plaka, Marka, ParcaNo, ParcaAdi, Adet, GelisTarihi FROM Siparisler WHERE Durum = 'Geldi' ORDER BY Plaka, GelisTarihi DESC";
+                var dtG = new DataTable(); using (var r = cmdG.ExecuteReader()) dtG.Load(r);
+                gridGelen.Rows.Clear(); 
+                foreach (DataRow row in dtG.Rows) 
+                    gridGelen.Rows.Add(row[0], row[1], row[2], row[3], row[4], row[5]);
             }
             catch { }
         }
@@ -490,9 +444,9 @@ namespace SurtasYedekParca
                 {
                     int rowIndex = gridAraclar.Rows.Add(row[0], row[1], row[2], row[3], row[4], row[5], row[6]);
                     string marka = row[1].ToString().ToUpper();
-                    if (marka == "OPEL") gridAraclar.Rows[rowIndex].DefaultCellStyle.BackColor = Color.FromArgb(255, 255, 204); // Yumuşak Sarı
-                    else if (marka == "PEUGEOT") gridAraclar.Rows[rowIndex].DefaultCellStyle.BackColor = Color.FromArgb(204, 229, 255); // Yumuşak Mavi
-                    else if (marka == "CITROEN") gridAraclar.Rows[rowIndex].DefaultCellStyle.BackColor = Color.FromArgb(255, 204, 204); // Yumuşak Kırmızı
+                    if (marka == "OPEL") gridAraclar.Rows[rowIndex].DefaultCellStyle.BackColor = Color.FromArgb(255, 255, 204);
+                    else if (marka == "PEUGEOT") gridAraclar.Rows[rowIndex].DefaultCellStyle.BackColor = Color.FromArgb(204, 229, 255);
+                    else if (marka == "CITROEN") gridAraclar.Rows[rowIndex].DefaultCellStyle.BackColor = Color.FromArgb(255, 204, 204);
                     
                     gridAraclar.Rows[rowIndex].DefaultCellStyle.SelectionBackColor = RenkPrimary;
                     gridAraclar.Rows[rowIndex].DefaultCellStyle.SelectionForeColor = Color.White;
@@ -517,27 +471,28 @@ namespace SurtasYedekParca
 
         private void SiparisDetayForm(string plaka, string marka, string model)
         {
-            var f = new Form { Text = $"Araç Detayı: {plaka} ({marka} {model})", Width = 1200, Height = 700, StartPosition = FormStartPosition.CenterParent, WindowState = FormWindowState.Maximized, Font = new Font("Segoe UI", 10), BackColor = RenkBg };
+            var f = new Form { Text = $"Araç Detayı: {plaka} ({marka} {model})", Width = 1100, Height = 650, StartPosition = FormStartPosition.CenterParent, WindowState = FormWindowState.Maximized, Font = new Font("Segoe UI", 9), BackColor = RenkBg };
 
-            var pnlHeader = new Panel { Dock = DockStyle.Top, Height = 60, BackColor = RenkPrimary };
-            var lblUst = new Label { Text = $"🚗 {plaka} - {marka} {model} SİPARİŞLERİ", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.White, Font = new Font("Segoe UI", 14, FontStyle.Bold) };
+            var pnlHeader = new Panel { Dock = DockStyle.Top, Height = 50, BackColor = RenkPrimary };
+            var lblUst = new Label { Text = $"🚗 {plaka} - {marka} {model} SİPARİŞLERİ", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.White, Font = new Font("Segoe UI", 12, FontStyle.Bold) };
             pnlHeader.Controls.Add(lblUst);
 
-            var panelButonlar = new Panel { Dock = DockStyle.Top, Height = 60, BackColor = Color.White, Padding = new Padding(10) };
-            var btnYeniParca = ModernButon("➕ Yeni Parça Ekle", 10, 12, 160, RenkSuccess);
-            var btnSil = ModernButon("🗑️ Seçili Parçayı Sil", 180, 12, 160, RenkDanger);
-            var btnDegisiklikleriKaydet = ModernButon("💾 Değişiklikleri Kaydet", 350, 12, 200, RenkAccent);
-            var btnDetayExcel = ModernButon("📥 Excel'e Aktar", 560, 12, 150, RenkGray);
+            var panelButonlar = new Panel { Dock = DockStyle.Top, Height = 50, BackColor = Color.White, Padding = new Padding(10) };
+            var btnYeniParca = ModernButon("➕ Yeni Parça", 10, 10, 120, RenkSuccess);
+            var btnSil = ModernButon("🗑️ Sil", 140, 10, 80, RenkDanger);
+            var btnDegisiklikleriKaydet = ModernButon("💾 Değişiklikleri Kaydet", 230, 10, 170, RenkAccent);
+            var btnDetayExcel = ModernButon("📥 Excel", 410, 10, 80, RenkGray);
             panelButonlar.Controls.AddRange(new Control[] { btnYeniParca, btnSil, btnDegisiklikleriKaydet, btnDetayExcel });
 
-            var grid = new DataGridView { Dock = DockStyle.Fill, AllowUserToAddRows = false, SelectionMode = DataGridViewSelectionMode.CellSelect, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, RowHeadersVisible = false, BackgroundColor = Color.White, BorderStyle = BorderStyle.None, CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal, RowTemplate = { Height = 35 }, EnableHeadersVisualStyles = false, AutoGenerateColumns = false };
+            var grid = new DataGridView { Dock = DockStyle.Fill, AllowUserToAddRows = false, SelectionMode = DataGridViewSelectionMode.CellSelect, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, RowHeadersVisible = false, BackgroundColor = Color.White, BorderStyle = BorderStyle.None, CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal, RowTemplate = { Height = 30 }, EnableHeadersVisualStyles = false, AutoGenerateColumns = false };
             grid.ColumnHeadersDefaultCellStyle.BackColor = RenkPrimary; grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.White; grid.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9, FontStyle.Bold); grid.ColumnHeadersHeight = 35;
 
             grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Id", Visible = false });
             grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaNo", HeaderText = "Parça No", ReadOnly = true });
             grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaAdi", HeaderText = "Parça Adı", ReadOnly = true });
             grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Adet", HeaderText = "Adet", ReadOnly = true });
-            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "BirimFiyat", HeaderText = "Birim Fiyat" });
+            // İSTENEN ÖZELLİK: Birim Fiyat yerine Fiyat
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "BirimFiyat", HeaderText = "Fiyat" });
             grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Danisman", HeaderText = "Danışman", ReadOnly = true });
             grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Departman", HeaderText = "Departman", ReadOnly = true });
             grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Sevkiyat", HeaderText = "Sevkiyat", ReadOnly = true });
@@ -601,17 +556,17 @@ namespace SurtasYedekParca
 
         private void YeniAracSiparisDialog()
         {
-            var f = new Form { Text = "Yeni Kayıt", Width = 700, Height = 620, StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, Font = new Font("Segoe UI", 10), BackColor = RenkBg };
+            var f = new Form { Text = "Yeni Kayıt", Width = 650, Height = 580, StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, Font = new Font("Segoe UI", 9), BackColor = RenkBg };
             
-            var pnlTop = new Panel { Dock = DockStyle.Top, Height = 50, BackColor = RenkPrimary };
-            pnlTop.Controls.Add(new Label { Text = "YENİ ARAÇ VE SİPARİŞ GİRİŞİ", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.White, Font = new Font("Segoe UI", 12, FontStyle.Bold) });
+            var pnlTop = new Panel { Dock = DockStyle.Top, Height = 40, BackColor = RenkPrimary };
+            pnlTop.Controls.Add(new Label { Text = "YENİ ARAÇ VE SİPARİŞ GİRİŞİ", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.White, Font = new Font("Segoe UI", 11, FontStyle.Bold) });
 
-            var panelUst = new Panel { Dock = DockStyle.Top, Height = 150, Padding = new Padding(10) };
-            var lblMarka = new Label { Text = "Araç Markası:", Left = 20, Top = 20, AutoSize = true };
-            var cmbMarka = new ComboBox { Left = 130, Top = 17, Width = 150, DropDownStyle = ComboBoxStyle.DropDownList };
+            var panelUst = new Panel { Dock = DockStyle.Top, Height = 130, Padding = new Padding(10) };
+            var lblMarka = new Label { Text = "Araç Markası:", Left = 20, Top = 15, AutoSize = true };
+            var cmbMarka = new ComboBox { Left = 110, Top = 12, Width = 150, DropDownStyle = ComboBoxStyle.DropDownList };
             cmbMarka.Items.AddRange(new[] { "OPEL", "PEUGEOT", "CITROEN", "DS" }); cmbMarka.SelectedIndex = 0;
-            var lblModel = new Label { Text = "Araç Modeli:", Left = 20, Top = 55, AutoSize = true };
-            var cmbModel = new ComboBox { Left = 130, Top = 52, Width = 150 };
+            var lblModel = new Label { Text = "Araç Modeli:", Left = 20, Top = 45, AutoSize = true };
+            var cmbModel = new ComboBox { Left = 110, Top = 42, Width = 150 };
             cmbMarka.SelectedIndexChanged += (s, e) => {
                 cmbModel.Items.Clear();
                 switch (cmbMarka.SelectedItem?.ToString()) {
@@ -621,41 +576,41 @@ namespace SurtasYedekParca
                     case "DS": cmbModel.Items.AddRange(new[] { "DS3", "DS4", "DS7", "DS9" }); break;
                 }
             }; cmbMarka.SelectedIndex = -1; cmbMarka.SelectedIndex = 0;
-            var lblPlaka = new Label { Text = "Plaka:", Left = 20, Top = 90, AutoSize = true };
-            var txtPlaka = new TextBox { Left = 130, Top = 87, Width = 150 };
-            var lblDanisman = new Label { Text = "Danışman:", Left = 310, Top = 20, AutoSize = true };
-            var txtDanisman = new TextBox { Left = 400, Top = 17, Width = 150 };
-            var lblDepartman = new Label { Text = "Departman:", Left = 310, Top = 55, AutoSize = true };
-            var cmbDepartman = new ComboBox { Left = 400, Top = 52, Width = 150, DropDownStyle = ComboBoxStyle.DropDownList };
+            var lblPlaka = new Label { Text = "Plaka:", Left = 20, Top = 75, AutoSize = true };
+            var txtPlaka = new TextBox { Left = 110, Top = 72, Width = 150 };
+            var lblDanisman = new Label { Text = "Danışman:", Left = 300, Top = 15, AutoSize = true };
+            var txtDanisman = new TextBox { Left = 380, Top = 12, Width = 150 };
+            var lblDepartman = new Label { Text = "Departman:", Left = 300, Top = 45, AutoSize = true };
+            var cmbDepartman = new ComboBox { Left = 380, Top = 42, Width = 150, DropDownStyle = ComboBoxStyle.DropDownList };
             cmbDepartman.Items.AddRange(new[] { "HASAR", "GARANTİ", "ÜCRETLİ", "AKSESUAR" }); cmbDepartman.SelectedIndex = 0;
-            var lblSevkiyat = new Label { Text = "Sevkiyat:", Left = 310, Top = 90, AutoSize = true };
-            var cmbSevkiyat = new ComboBox { Left = 400, Top = 87, Width = 150, DropDownStyle = ComboBoxStyle.DropDownList };
+            var lblSevkiyat = new Label { Text = "Sevkiyat:", Left = 300, Top = 75, AutoSize = true };
+            var cmbSevkiyat = new ComboBox { Left = 380, Top = 72, Width = 150, DropDownStyle = ComboBoxStyle.DropDownList };
             cmbSevkiyat.Items.AddRange(new[] { "Yurtiçi", "Fransa" }); cmbSevkiyat.SelectedIndex = 0;
-            var lblSipTar = new Label { Text = "Tarih:", Left = 310, Top = 125, AutoSize = true };
-            var dtSipTar = new DateTimePicker { Left = 400, Top = 122, Width = 150, Format = DateTimePickerFormat.Short };
+            var lblSipTar = new Label { Text = "Tarih:", Left = 300, Top = 105, AutoSize = true };
+            var dtSipTar = new DateTimePicker { Left = 380, Top = 102, Width = 150, Format = DateTimePickerFormat.Short };
             panelUst.Controls.AddRange(new Control[] { lblMarka, cmbMarka, lblModel, cmbModel, lblPlaka, txtPlaka, lblDanisman, txtDanisman, lblDepartman, cmbDepartman, lblSevkiyat, cmbSevkiyat, lblSipTar, dtSipTar });
 
-            var panelOrta = new Panel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(10) };
-            var lblParcaNo = new Label { Text = "Parça No:", Left = 20, Top = 15, AutoSize = true };
-            var txtParcaNo = new TextBox { Left = 100, Top = 12, Width = 100 };
-            var lblParcaAdi = new Label { Text = "Parça Adı:", Left = 220, Top = 15, AutoSize = true };
-            var txtParcaAdi = new TextBox { Left = 290, Top = 12, Width = 130 };
-            var lblAdet = new Label { Text = "Adet:", Left = 440, Top = 15, AutoSize = true };
-            var numAdet = new NumericUpDown { Left = 480, Top = 12, Width = 50, Minimum = 1, Maximum = 999, Value = 1 };
-            var lblFiyat = new Label { Text = "B. Fiyat:", Left = 550, Top = 15, AutoSize = true };
-            var numFiyat = new NumericUpDown { Left = 600, Top = 12, Width = 80, DecimalPlaces = 2, Maximum = 999999 };
+            var panelOrta = new Panel { Dock = DockStyle.Top, Height = 45, Padding = new Padding(10) };
+            var lblParcaNo = new Label { Text = "Parça No:", Left = 10, Top = 12, AutoSize = true };
+            var txtParcaNo = new TextBox { Left = 80, Top = 10, Width = 100 };
+            var lblParcaAdi = new Label { Text = "Parça Adı:", Left = 190, Top = 12, AutoSize = true };
+            var txtParcaAdi = new TextBox { Left = 260, Top = 10, Width = 130 };
+            var lblAdet = new Label { Text = "Adet:", Left = 400, Top = 12, AutoSize = true };
+            var numAdet = new NumericUpDown { Left = 440, Top = 10, Width = 50, Minimum = 1, Maximum = 999, Value = 1 };
+            var lblFiyat = new Label { Text = "Fiyat:", Left = 500, Top = 12, AutoSize = true };
+            var numFiyat = new NumericUpDown { Left = 540, Top = 10, Width = 80, DecimalPlaces = 2, Maximum = 999999 };
             panelOrta.Controls.AddRange(new Control[] { lblParcaNo, txtParcaNo, lblParcaAdi, txtParcaAdi, lblAdet, numAdet, lblFiyat, numFiyat });
 
-            var gridYeni = new DataGridView { Dock = DockStyle.Fill, AllowUserToAddRows = false, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, RowHeadersVisible = false, BackgroundColor = Color.White, EnableHeadersVisualStyles = false };
+            var gridYeni = new DataGridView { Dock = DockStyle.Fill, AllowUserToAddRows = false, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, RowHeadersVisible = false, BackgroundColor = Color.White, EnableHeadersVisualStyles = false, RowTemplate = { Height = 30 } };
             gridYeni.ColumnHeadersDefaultCellStyle.BackColor = RenkPrimary; gridYeni.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
             gridYeni.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaNo", HeaderText = "Parça No" });
             gridYeni.Columns.Add(new DataGridViewTextBoxColumn { Name = "ParcaAdi", HeaderText = "Parça Adı" });
             gridYeni.Columns.Add(new DataGridViewTextBoxColumn { Name = "Adet", HeaderText = "Adet" });
-            gridYeni.Columns.Add(new DataGridViewTextBoxColumn { Name = "Fiyat", HeaderText = "Birim Fiyat" });
+            gridYeni.Columns.Add(new DataGridViewTextBoxColumn { Name = "Fiyat", HeaderText = "Fiyat" });
 
-            var panelAlt = new Panel { Dock = DockStyle.Bottom, Height = 60, Padding = new Padding(10) };
-            var btnEkleListeye = ModernButon("⬇️ Listeye Ekle", 20, 10, 130, Color.FromArgb(52, 73, 94));
-            var btnKaydet = ModernButon("💾 Tümünü Kaydet", 160, 10, 200, RenkSuccess);
+            var panelAlt = new Panel { Dock = DockStyle.Bottom, Height = 50, Padding = new Padding(10) };
+            var btnEkleListeye = ModernButon("⬇️ Listeye Ekle", 20, 8, 120, Color.FromArgb(52, 73, 94));
+            var btnKaydet = ModernButon("💾 Tümünü Kaydet", 150, 8, 150, RenkSuccess);
             panelAlt.Controls.AddRange(new Control[] { btnEkleListeye, btnKaydet });
 
             f.Controls.Add(gridYeni); f.Controls.Add(panelAlt); f.Controls.Add(panelOrta); f.Controls.Add(panelUst); f.Controls.Add(pnlTop);
@@ -690,15 +645,15 @@ namespace SurtasYedekParca
 
         private void ParcaEkleDialog(string plaka, string marka, string model)
         {
-            var f = new Form { Text = "Parça Ekle", Width = 400, Height = 380, StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, Font = new Font("Segoe UI", 10) };
-            var lblNo = new Label { Text = "Parça No:", Left = 20, Top = 20, AutoSize = true }; var txtNo = new TextBox { Left = 120, Top = 17, Width = 240 };
-            var lblAd = new Label { Text = "Parça Adı:", Left = 20, Top = 55, AutoSize = true }; var txtAd = new TextBox { Left = 120, Top = 52, Width = 240 };
-            var lblAdet = new Label { Text = "Adet:", Left = 20, Top = 90, AutoSize = true }; var numAdet = new NumericUpDown { Left = 120, Top = 87, Width = 240, Minimum = 1, Value = 1 };
-            var lblFiyat = new Label { Text = "Birim Fiyat:", Left = 20, Top = 125, AutoSize = true }; var numFiyat = new NumericUpDown { Left = 120, Top = 122, Width = 240, DecimalPlaces = 2, Maximum = 999999 };
-            var lblDan = new Label { Text = "Danışman:", Left = 20, Top = 160, AutoSize = true }; var txtDan = new TextBox { Left = 120, Top = 157, Width = 240 };
-            var lblDep = new Label { Text = "Departman:", Left = 20, Top = 195, AutoSize = true }; var cmbDep = new ComboBox { Left = 120, Top = 192, Width = 240, DropDownStyle = ComboBoxStyle.DropDownList }; cmbDep.Items.AddRange(new[] { "HASAR", "GARANTİ", "ÜCRETLİ", "AKSESUAR" }); cmbDep.SelectedIndex = 0;
-            var lblSev = new Label { Text = "Sevkiyat:", Left = 20, Top = 230, AutoSize = true }; var cmbSev = new ComboBox { Left = 120, Top = 227, Width = 240, DropDownStyle = ComboBoxStyle.DropDownList }; cmbSev.Items.AddRange(new[] { "Yurtiçi", "Fransa" }); cmbSev.SelectedIndex = 0;
-            var btn = ModernButon("Kaydet", 120, 280, 240, RenkSuccess);
+            var f = new Form { Text = "Parça Ekle", Width = 380, Height = 350, StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, Font = new Font("Segoe UI", 9) };
+            var lblNo = new Label { Text = "Parça No:", Left = 20, Top = 20, AutoSize = true }; var txtNo = new TextBox { Left = 110, Top = 17, Width = 220 };
+            var lblAd = new Label { Text = "Parça Adı:", Left = 20, Top = 55, AutoSize = true }; var txtAd = new TextBox { Left = 110, Top = 52, Width = 220 };
+            var lblAdet = new Label { Text = "Adet:", Left = 20, Top = 90, AutoSize = true }; var numAdet = new NumericUpDown { Left = 110, Top = 87, Width = 220, Minimum = 1, Value = 1 };
+            var lblFiyat = new Label { Text = "Fiyat:", Left = 20, Top = 125, AutoSize = true }; var numFiyat = new NumericUpDown { Left = 110, Top = 122, Width = 220, DecimalPlaces = 2, Maximum = 999999 };
+            var lblDan = new Label { Text = "Danışman:", Left = 20, Top = 160, AutoSize = true }; var txtDan = new TextBox { Left = 110, Top = 157, Width = 220 };
+            var lblDep = new Label { Text = "Departman:", Left = 20, Top = 195, AutoSize = true }; var cmbDep = new ComboBox { Left = 110, Top = 192, Width = 220, DropDownStyle = ComboBoxStyle.DropDownList }; cmbDep.Items.AddRange(new[] { "HASAR", "GARANTİ", "ÜCRETLİ", "AKSESUAR" }); cmbDep.SelectedIndex = 0;
+            var lblSev = new Label { Text = "Sevkiyat:", Left = 20, Top = 230, AutoSize = true }; var cmbSev = new ComboBox { Left = 110, Top = 227, Width = 220, DropDownStyle = ComboBoxStyle.DropDownList }; cmbSev.Items.AddRange(new[] { "Yurtiçi", "Fransa" }); cmbSev.SelectedIndex = 0;
+            var btn = ModernButon("Kaydet", 110, 270, 220, RenkSuccess);
             
             f.Controls.AddRange(new Control[] { lblNo, txtNo, lblAd, txtAd, lblAdet, numAdet, lblFiyat, numFiyat, lblDan, txtDan, lblDep, cmbDep, lblSev, cmbSev, btn });
             btn.Click += (s, e) => {
